@@ -88,7 +88,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 ### 命令行（仅收录/同步/维护时用）
 
-进入仓库根目录 `D:/workspace/private/person-github/improvement-ai` 后：
+**全局可用**：安装器已在 `~/bin/detail` 生成 wrapper（该目录在 PATH 中），任意目录直接敲 `detail`，无需 cd 到仓库。换机重装自动更新路径。
 
 ```bash
 ./scripts/detail add "规则文本" --scene frontend --topic form --severity P0   # 收录

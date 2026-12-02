@@ -3,21 +3,72 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DATA="${REPO_DIR}/shared/data/dev-checklist.json"
+DATA="${DETAIL_DATA:-${REPO_DIR}/shared/data/dev-checklist.json}"
+SCENES_DIR="${REPO_DIR}/shared/data/scenes"
 PYTHON="${PYTHON:-python}"
+SKIP_INSTALL="${DETAIL_SKIP_INSTALL:-0}"
+
+install_fanout() {
+  [ "$SKIP_INSTALL" = "1" ] && return 0
+  "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+}
+
+# ---- git 改动保护：pull/publish 期间临时收起无关改动，结束自动还原 ----
+STASHED=0
+
+stash_guard() {
+  if git -C "$REPO_DIR" diff --quiet && git -C "$REPO_DIR" diff --cached --quiet; then
+    return 0
+  fi
+  if ! git -C "$REPO_DIR" stash push -m "detail-autostash" >/dev/null; then
+    echo "error: 暂存无关改动失败，已中止" >&2
+    exit 1
+  fi
+  STASHED=1
+  echo "$1: 无关改动已临时收起"
+}
+
+stash_restore() {
+  [ "$STASHED" -eq 1 ] || return 0
+  if git -C "$REPO_DIR" stash pop --index >/dev/null 2>&1; then
+    STASHED=0
+    return 0
+  fi
+  STASHED=0
+  echo "error: 改动还原冲突，内容未丢失，请在 $REPO_DIR 手动执行 git stash pop" >&2
+  return 1
+}
+
+cleanup_stash() {
+  rc=$?
+  if [ "$STASHED" -eq 1 ]; then
+    if [ "$rc" -eq 0 ]; then
+      stash_restore || rc=1
+    else
+      STASHED=0
+      echo "warn: 命令失败，无关改动仍收在 stash（detail-autostash）中，请手动 git stash pop" >&2
+    fi
+  fi
+  exit "$rc"
+}
+trap cleanup_stash EXIT
 
 usage() {
   cat <<'EOF'
 用法:
-  detail add "规则文本" [--scene frontend|backend|product|common] [--topic 子类] [--severity P0|P1] [--source 来源]
+  detail add "规则文本" [--scene frontend|backend|product|common] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
+  detail update <id> [--rule 文本] [--scene scene] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
   detail list [--scene scene] [--top] [--archived]
+  detail doctor                    # 校验 JSON 与条目字段
   detail hit <id>                  # 命中一次（自动 refresh）
   detail rm <id>
   detail refresh                   # 晋升高频项 / 归档过期项，重装扇出
   detail restore <id>              # 恢复已归档项
   detail pull                      # git pull --rebase + refresh + 重装扇出（sync 别名）
   detail sync                      # 同 pull
-  detail publish [-m 文本]         # 提交清单改动 + pull --rebase + push + 重装扇出
+  detail publish [-m 文本] [--with-scripts]
+                                   # 提交清单改动 + pull --rebase + push + 重装扇出
+                                   # 默认只提交 shared/data；--with-scripts 才带 scripts/
   detail status                    # 条数 / 未提交改动 / 与远端差距
   detail install                   # 仅重新扇出到各工具
   detail path                      # 打印数据源路径
@@ -31,36 +82,172 @@ case "$cmd" in
   add)
     rule="${1:-}"; [ -z "$rule" ] && { echo "error: 缺少规则文本" >&2; exit 1; }
     shift || true
-    scene="common"; topic="common"; severity="P1"; source="manual"
+    scene="common"; topic="common"; severity="P1"; source="manual"; trigger_arg=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --scene) scene="$2"; shift 2;;
         --topic) topic="$2"; shift 2;;
         --severity) severity="$2"; shift 2;;
         --source) source="$2"; shift 2;;
+        --trigger) trigger_arg="$2"; shift 2;;
         *) echo "error: 未知参数 $1" >&2; exit 1;;
       esac
     done
-    "$PYTHON" - "$DATA" "$rule" "$scene" "$topic" "$severity" "$source" <<'PY'
-import json, sys, hashlib
-path, rule, scene, topic, severity, source = sys.argv[1:7]
-with open(path, encoding='utf-8') as f: data = json.load(f)
-# id 用规则文本哈希，保证幂等去重
-rid = "u-" + hashlib.sha1(rule.encode()).hexdigest()[:8]
-for it in data['items']:
-    if it['id'] == rid or it['rule'] == rule:
-        print("exists  " + it['id'] + "  " + it['rule']); sys.exit(0)
+    "$PYTHON" - "$DATA" "$rule" "$scene" "$topic" "$severity" "$source" "$trigger_arg" "$SCENES_DIR" <<'PY'
+import json, os, re, secrets, sys
 from datetime import date
-data['items'].append({"id": rid, "scene": scene, "topic": topic,
-                      "trigger": [word for word in rule.replace('，', ' ').split() if len(word) >= 2][:5],
+path, rule, scene, topic, severity, source, trigger_arg, scenes_dir = sys.argv[1:9]
+
+def save(data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2); f.write("\n")
+    os.replace(tmp, path)
+
+def split_triggers(text):
+    out = []
+    for w in re.split(r"[，,;；\s]+", text):
+        w = w.strip()
+        if w and w not in out:
+            out.append(w)
+    return out[:5]
+
+def auto_triggers(text):
+    out = []
+    for w in re.split(r"[，,。;；、|/\s]+", text):
+        w = w.strip()
+        if len(w) >= 2 and w not in out:
+            out.append(w)
+    return out[:5]
+
+def validate(scene, topic):
+    if scene == "common":
+        if topic != "common":
+            sys.exit("error: scene=common 时 topic 只能是 common")
+        return
+    scenes = sorted(d for d in os.listdir(scenes_dir) if os.path.isdir(os.path.join(scenes_dir, d)))
+    if scene not in scenes:
+        sys.exit(f"error: 非法 scene '{scene}'，可选: common, {', '.join(scenes)}")
+    topics = sorted(f[:-3] for f in os.listdir(os.path.join(scenes_dir, scene))
+                    if f.endswith(".md") and not f.startswith("_"))
+    if topic not in topics:
+        sys.exit(f"error: scene '{scene}' 下非法 topic '{topic}'，可选: {', '.join(topics)}")
+
+def check_text(text, label="规则文本"):
+    # 规则会被原样渲染进各工具的全局规则，必须挡住会破坏锚点/注入的内容
+    if "\n" in text or "\r" in text:
+        sys.exit(f"error: {label}不能包含换行")
+    if "dev-checklist" in text:
+        sys.exit(f"error: {label}不能包含 dev-checklist（会破坏扇出锚点）")
+    if "<!--" in text or "-->" in text:
+        sys.exit(f"error: {label}不能包含 HTML 注释标记")
+
+if severity not in ("P0", "P1"):
+    sys.exit(f"error: 非法 severity '{severity}'，可选: P0, P1")
+check_text(rule)
+if trigger_arg:
+    check_text(trigger_arg, "触发词")
+validate(scene, topic)
+
+with open(path, encoding="utf-8") as f: data = json.load(f)
+for it in data["items"]:
+    if it["rule"] == rule:
+        print("exists  " + it["id"] + "  " + it["rule"]); sys.exit(0)
+ids = {it["id"] for it in data["items"]}
+rid = "u-" + secrets.token_hex(3)
+while rid in ids:
+    rid = "u-" + secrets.token_hex(3)
+trg = split_triggers(trigger_arg) if trigger_arg else auto_triggers(rule)
+data["items"].append({"id": rid, "scene": scene, "topic": topic, "trigger": trg,
                       "severity": severity, "rule": rule, "hits": 0, "source": source,
                       "created": date.today().isoformat(), "last_hit": None})
-with open(path, 'w', encoding='utf-8') as f:
-    json.dump(data, f, ensure_ascii=False, indent=2)
-    f.write('\n')
+save(data)
 print("added   " + rid + "  " + rule)
 PY
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    install_fanout
+    ;;
+  update)
+    id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
+    shift || true
+    rule=""; scene=""; topic=""; severity=""; source=""; trigger_arg=""; has=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --rule) rule="$2"; has=1; shift 2;;
+        --scene) scene="$2"; has=1; shift 2;;
+        --topic) topic="$2"; has=1; shift 2;;
+        --severity) severity="$2"; has=1; shift 2;;
+        --source) source="$2"; has=1; shift 2;;
+        --trigger) trigger_arg="$2"; has=1; shift 2;;
+        *) echo "error: 未知参数 $1" >&2; exit 1;;
+      esac
+    done
+    [ "$has" -eq 0 ] && { echo "error: 至少提供一个修改项" >&2; exit 1; }
+    "$PYTHON" - "$DATA" "$id" "$rule" "$scene" "$topic" "$severity" "$source" "$trigger_arg" "$SCENES_DIR" <<'PY'
+import json, os, re, sys
+path, rid, rule, scene, topic, severity, source, trigger_arg, scenes_dir = sys.argv[1:10]
+
+def validate(scene, topic):
+    if scene == "common":
+        if topic != "common":
+            sys.exit("error: scene=common 时 topic 只能是 common")
+        return
+    scenes = sorted(d for d in os.listdir(scenes_dir) if os.path.isdir(os.path.join(scenes_dir, d)))
+    if scene not in scenes:
+        sys.exit(f"error: 非法 scene '{scene}'，可选: common, {', '.join(scenes)}")
+    topics = sorted(f[:-3] for f in os.listdir(os.path.join(scenes_dir, scene))
+                    if f.endswith(".md") and not f.startswith("_"))
+    if topic not in topics:
+        sys.exit(f"error: scene '{scene}' 下非法 topic '{topic}'，可选: {', '.join(topics)}")
+
+def auto_triggers(text):
+    out = []
+    for w in re.split(r"[，,。;；、|/\s]+", text):
+        w = w.strip()
+        if len(w) >= 2 and w not in out:
+            out.append(w)
+    return out[:5]
+
+def check_text(text, label="规则文本"):
+    if "\n" in text or "\r" in text:
+        sys.exit(f"error: {label}不能包含换行")
+    if "dev-checklist" in text:
+        sys.exit(f"error: {label}不能包含 dev-checklist（会破坏扇出锚点）")
+    if "<!--" in text or "-->" in text:
+        sys.exit(f"error: {label}不能包含 HTML 注释标记")
+
+if rule:
+    check_text(rule)
+if trigger_arg:
+    check_text(trigger_arg, "触发词")
+
+with open(path, encoding="utf-8") as f: data = json.load(f)
+target = next((it for it in data["items"] if it["id"] == rid), None)
+if target is None:
+    sys.exit("error: 未找到 id " + rid)
+for it in data["items"]:
+    if it["id"] != rid and rule and it["rule"] == rule:
+        sys.exit("error: 规则文本与 " + it["id"] + " 重复")
+new_rule = rule or target["rule"]
+new_scene = scene or target["scene"]
+new_topic = topic or target["topic"]
+new_severity = severity or target["severity"]
+validate(new_scene, new_topic)
+if new_severity not in ("P0", "P1", "archived"):
+    sys.exit(f"error: 非法 severity '{new_severity}'")
+target.update({"rule": new_rule, "scene": new_scene, "topic": new_topic, "severity": new_severity})
+if source:
+    target["source"] = source
+if trigger_arg:
+    target["trigger"] = [w.strip() for w in re.split(r"[，,;；\s]+", trigger_arg) if w.strip()][:5]
+elif rule:
+    target["trigger"] = auto_triggers(rule)
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2); f.write("\n")
+os.replace(tmp, path)
+print("updated " + rid)
+PY
+    install_fanout
     ;;
   list)
     scene=""; top=0; archived=0
@@ -89,7 +276,7 @@ PY
   hit)
     id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
     "$PYTHON" - "$DATA" "$id" <<'PY'
-import json, sys
+import json, os, sys
 from datetime import date
 path, rid = sys.argv[1:3]
 with open(path, encoding='utf-8') as f: data = json.load(f)
@@ -101,8 +288,10 @@ for it in data['items']:
             it['severity'] = it.get('prev_severity', 'P1')
             it.pop('archived_at', None)
             print(f"revive  {rid}")
-        with open(path, 'w', encoding='utf-8') as f:
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+        os.replace(tmp, path)
         print(f"hit     {rid} -> {it['hits']}"); sys.exit(0)
 print("error: 未找到 id " + rid, file=sys.stderr); sys.exit(1)
 PY
@@ -111,22 +300,24 @@ PY
   rm)
     id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
     "$PYTHON" - "$DATA" "$id" <<'PY'
-import json, sys
+import json, os, sys
 path, rid = sys.argv[1:3]
 with open(path, encoding='utf-8') as f: data = json.load(f)
 before = len(data['items'])
 data['items'] = [i for i in data['items'] if i['id'] != rid]
 if len(data['items']) == before:
     print("error: 未找到 id " + rid, file=sys.stderr); sys.exit(1)
-with open(path, 'w', encoding='utf-8') as f:
+tmp = path + '.tmp'
+with open(tmp, 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+os.replace(tmp, path)
 print("removed " + rid)
 PY
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    install_fanout
     ;;
   refresh)
     "$PYTHON" - "$DATA" <<'PY'
-import json, sys
+import json, os, sys
 from datetime import date, datetime
 path = sys.argv[1]
 PROMOTE_AT = 3       # 命中满 3 次，P1 -> P0
@@ -159,80 +350,79 @@ for it in data['items']:
         it['archived_at'] = today.isoformat()
         changed.append(f"archive {it['id']} ({age}d 未命中)")
 if changed:
-    with open(path, 'w', encoding='utf-8') as f:
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+    os.replace(tmp, path)
 for c in changed: print(c)
 print(f"refresh: {len(changed)} 项变更")
 PY
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    install_fanout
     ;;
   restore)
     id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
     "$PYTHON" - "$DATA" "$id" <<'PY'
-import json, sys
+import json, os, sys
 path, rid = sys.argv[1:3]
 with open(path, encoding='utf-8') as f: data = json.load(f)
 for it in data['items']:
     if it['id'] == rid and it['severity'] == 'archived':
         it['severity'] = it.get('prev_severity', 'P1')
         it.pop('archived_at', None); it.pop('prev_severity', None)
-        with open(path, 'w', encoding='utf-8') as f:
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+        os.replace(tmp, path)
         print("restored " + rid); sys.exit(0)
 print("error: 未找到已归档的 id " + rid, file=sys.stderr); sys.exit(1)
 PY
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    install_fanout
     ;;
   install)
     "${REPO_DIR}/scripts/install-universal.sh"
     ;;
   pull|sync)
-    # 无关未提交改动会挡住 pull --rebase，临时收起，拉完还原
-    stashed=0
-    if ! git -C "$REPO_DIR" diff --quiet || ! git -C "$REPO_DIR" diff --cached --quiet; then
-      git -C "$REPO_DIR" stash push -m "detail-pull-autostash" >/dev/null
-      stashed=1
-      echo "pull: 无关改动已临时收起"
-    fi
+    stash_guard pull
     if ! git -C "$REPO_DIR" pull --rebase; then
-      [ "$stashed" -eq 1 ] && git -C "$REPO_DIR" stash pop >/dev/null 2>&1 || true
+      echo "error: pull 失败，已中止" >&2
       exit 1
     fi
-    if [ "$stashed" -eq 1 ]; then
-      git -C "$REPO_DIR" stash pop >/dev/null || echo "warn: stash pop 冲突，请手动 git stash pop"
-    fi
+    stash_restore
     "$0" refresh
     echo "pull: 已拉取并重装扇出"
     ;;
   publish)
     msg="detail: 更新易错清单"
+    with_scripts=0
     while [ $# -gt 0 ]; do
       case "$1" in
         -m|--message) msg="$2"; shift 2;;
+        --with-scripts) with_scripts=1; shift;;
         *) echo "error: 未知参数 $1" >&2; exit 1;;
       esac
     done
-    git -C "$REPO_DIR" add -- \
-      shared/data/dev-checklist.json shared/data/scenes \
-      scripts/detail scripts/install-universal.sh
-    if git -C "$REPO_DIR" diff --cached --quiet; then
+    paths=(shared/data/dev-checklist.json shared/data/scenes)
+    if [ "$with_scripts" -eq 1 ]; then
+      paths+=(scripts/detail scripts/install-universal.sh scripts/test-detail.sh)
+    fi
+    git -C "$REPO_DIR" add -- "${paths[@]}"
+    if git -C "$REPO_DIR" diff --cached --quiet -- "${paths[@]}"; then
       echo "publish: 无清单改动"
     else
-      git -C "$REPO_DIR" commit -m "$msg"
+      # 路径限定提交，索引里其他已暂存文件不会被带上
+      git -C "$REPO_DIR" commit -m "$msg" -- "${paths[@]}"
     fi
-    # 无关未提交改动会挡住 pull --rebase，临时收起，推完还原
-    stashed=0
-    if ! git -C "$REPO_DIR" diff --quiet || ! git -C "$REPO_DIR" diff --cached --quiet; then
-      git -C "$REPO_DIR" stash push -m "detail-publish-autostash" >/dev/null
-      stashed=1
-      echo "publish: 无关改动已临时收起"
+    stash_guard publish
+    if ! git -C "$REPO_DIR" pull --rebase; then
+      echo "error: pull --rebase 失败，已中止" >&2
+      exit 1
     fi
-    git -C "$REPO_DIR" pull --rebase
-    git -C "$REPO_DIR" push
-    if [ "$stashed" -eq 1 ]; then
-      git -C "$REPO_DIR" stash pop >/dev/null || echo "warn: stash pop 冲突，请手动 git stash pop"
+    if ! git -C "$REPO_DIR" push && ! git -C "$REPO_DIR" push -u origin HEAD; then
+      echo "error: push 失败，已中止" >&2
+      exit 1
     fi
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    stash_restore
+    install_fanout
     echo "publish: 已推送并重装扇出"
     ;;
   status)
@@ -244,7 +434,70 @@ c = Counter(i['severity'] for i in d)
 print(f"清单: {len(d)} 条  P0={c['P0']} P1={c['P1']} archived={c['archived']}")
 PY
     git -C "$REPO_DIR" status --short -- shared/data scripts/detail scripts/install-universal.sh | sed 's/^/  /'
-    echo "与远端差距: $(git -C "$REPO_DIR" rev-list --left-right --count origin/main...HEAD 2>/dev/null | awk '{print "落后 "$1" / 领先 "$2}')"
+    git -C "$REPO_DIR" fetch --quiet 2>/dev/null || true
+    upstream="$(git -C "$REPO_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+    if [ -z "$upstream" ]; then
+      echo "与远端差距: 当前分支没有上游，首次推送请运行 detail publish"
+    else
+      echo "与远端差距: $(git -C "$REPO_DIR" rev-list --left-right --count "$upstream...HEAD" 2>/dev/null | awk '{print "落后 "$1" / 领先 "$2}')（$upstream）"
+    fi
+    ;;
+  doctor)
+    "$PYTHON" - "$DATA" "$SCENES_DIR" <<'PY'
+import json, os, re, sys
+from datetime import date
+path, scenes_dir = sys.argv[1:3]
+errs = []
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+except Exception as e:
+    sys.exit(f"doctor: 读取失败 {e}")
+items = data.get("items")
+if not isinstance(items, list):
+    sys.exit("doctor: items 不是数组")
+
+scenes = {d: sorted(f[:-3] for f in os.listdir(os.path.join(scenes_dir, d))
+                    if f.endswith(".md") and not f.startswith("_"))
+          for d in os.listdir(scenes_dir) if os.path.isdir(os.path.join(scenes_dir, d))}
+seen = set()
+for idx, it in enumerate(items):
+    tag = it.get("id") or f"#{idx}"
+    for key in ("id", "scene", "topic", "rule", "severity", "hits", "created", "trigger"):
+        if key not in it:
+            errs.append(f"{tag}: 缺少字段 {key}")
+    rid = it.get("id")
+    if rid in seen:
+        errs.append(f"{tag}: id 重复")
+    seen.add(rid)
+    if rid is not None and not re.fullmatch(r"u-[0-9a-f]{6}", str(rid)):
+        errs.append(f"{tag}: id 格式不是 u-xxxxxx")
+    sev = it.get("severity")
+    if sev not in ("P0", "P1", "archived"):
+        errs.append(f"{tag}: 非法 severity {sev!r}")
+    scene, topic = it.get("scene"), it.get("topic")
+    if scene == "common":
+        if topic != "common":
+            errs.append(f"{tag}: common 场景的 topic 必须是 common")
+    elif scene not in scenes:
+        errs.append(f"{tag}: 非法 scene {scene!r}")
+    elif topic not in scenes[scene]:
+        errs.append(f"{tag}: scene {scene} 下非法 topic {topic!r}")
+    if not isinstance(it.get("trigger"), list):
+        errs.append(f"{tag}: trigger 不是数组")
+    if not isinstance(it.get("hits"), int):
+        errs.append(f"{tag}: hits 不是整数")
+    try:
+        date.fromisoformat(str(it.get("created")))
+    except (ValueError, TypeError):
+        errs.append(f"{tag}: created 不是日期")
+
+if errs:
+    for e in errs:
+        print("  - " + e, file=sys.stderr)
+    sys.exit(f"doctor: {len(errs)} 个问题")
+print(f"doctor: {len(items)} 条，无问题")
+PY
     ;;
   path)
     echo "$DATA"
