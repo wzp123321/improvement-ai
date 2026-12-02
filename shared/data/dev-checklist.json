@@ -29,6 +29,20 @@
       "source": "manual",
       "created": "2026-12-02",
       "last_hit": null
+    },
+    {
+      "id": "u-23ddf1a1",
+      "scene": "common",
+      "topic": "common",
+      "trigger": [
+        "干净验证条目-1796185429"
+      ],
+      "severity": "P1",
+      "rule": "干净验证条目-1796185429",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
     }
   ]
 }
