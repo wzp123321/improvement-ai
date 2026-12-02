@@ -170,16 +170,16 @@ shopt -u nullglob
 
 # ---- 全局 CLI wrapper（~/bin 已在 PATH，无需 cd 到仓库）----
 mkdir -p "${HOME}/bin"
-for name in improvement-ai detail; do
-  WRAPPER="${HOME}/bin/${name}"
-  cat > "$WRAPPER" <<EOF
+WRAPPER="${HOME}/bin/improvement-ai"
+cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 # 由 improvement-ai 安装器生成，勿手改。换机重装自动更新路径。
 exec "${REPO_DIR}/scripts/detail" "\$@"
 EOF
-  chmod +x "$WRAPPER"
-  echo "created   ${WRAPPER}  (全局命令 ${name})"
-done
+chmod +x "$WRAPPER"
+# 清理旧别名，保证命令行只有 improvement-ai
+rm -f "${HOME}/bin/detail"
+echo "created   ${WRAPPER}  (全局命令 improvement-ai)"
 
 echo
 echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；全局命令 detail 已就位。"

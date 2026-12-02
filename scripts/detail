@@ -56,22 +56,22 @@ trap cleanup_stash EXIT
 usage() {
   cat <<'EOF'
 用法:
-  detail add "规则文本" [--scene frontend|backend|product|common] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
-  detail update <id> [--rule 文本] [--scene scene] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
-  detail list [--scene scene] [--top] [--archived]
-  detail doctor                    # 校验 JSON 与条目字段
-  detail hit <id>                  # 命中一次（自动 refresh）
-  detail rm <id>
-  detail refresh                   # 晋升高频项 / 归档过期项，重装扇出
-  detail restore <id>              # 恢复已归档项
-  detail pull                      # git pull --rebase + refresh + 重装扇出（sync 别名）
-  detail sync                      # 同 pull
-  detail publish [-m 文本] [--with-scripts]
+  improvement-ai add "规则文本" [--scene frontend|backend|product|common] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
+  improvement-ai update <id> [--rule 文本] [--scene scene] [--topic 子类] [--severity P0|P1] [--source 来源] [--trigger 词1,词2]
+  improvement-ai list [--scene scene] [--top] [--archived]
+  improvement-ai doctor            # 校验 JSON 与条目字段
+  improvement-ai hit <id>          # 命中一次（自动 refresh）
+  improvement-ai rm <id>
+  improvement-ai refresh           # 晋升高频项 / 归档过期项，重装扇出
+  improvement-ai restore <id>      # 恢复已归档项
+  improvement-ai pull              # git pull --rebase + refresh + 重装扇出（sync 别名）
+  improvement-ai sync              # 同 pull
+  improvement-ai publish [-m 文本] [--with-scripts]
                                    # 提交清单改动 + pull --rebase + push + 重装扇出
                                    # 默认只提交 shared/data；--with-scripts 才带 scripts/
-  detail status                    # 条数 / 未提交改动 / 与远端差距
-  detail install                   # 仅重新扇出到各工具
-  detail path                      # 打印数据源路径
+  improvement-ai status            # 条数 / 未提交改动 / 与远端差距
+  improvement-ai install           # 仅重新扇出到各工具
+  improvement-ai path              # 打印数据源路径
 EOF
 }
 
@@ -437,7 +437,7 @@ PY
     git -C "$REPO_DIR" fetch --quiet 2>/dev/null || true
     upstream="$(git -C "$REPO_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
     if [ -z "$upstream" ]; then
-      echo "与远端差距: 当前分支没有上游，首次推送请运行 detail publish"
+      echo "与远端差距: 当前分支没有上游，首次推送请运行 improvement-ai publish"
     else
       echo "与远端差距: $(git -C "$REPO_DIR" rev-list --left-right --count "$upstream...HEAD" 2>/dev/null | awk '{print "落后 "$1" / 领先 "$2}')（$upstream）"
     fi

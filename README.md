@@ -26,7 +26,7 @@ WorkBuddy 个人技能配置，用于跨机器迁移。换机器后 clone + 跑�
 | 测试 | `ui-test-runner` | 跑 Excel 用例库 → UI 自动化 → 通过/失败报告 |
 | 环境 | `project-map` | 仓库索引：路径、启动命令、端口 |
 | 工具 | `grill-me` | 反问到底，压力测试方案 |
-| 工具 | `detail` + `install-universal.sh` | 跨工具全局开发易错清单：一处收录，扇出到 Claude Code / Cursor / Trae / WorkBuddy / AGENTS.md |
+| 工具 | `improvement-ai` + `install-universal.sh` | 跨工具全局开发易错清单：一处收录，扇出到 Claude Code / Cursor / Trae / WorkBuddy / AGENTS.md |
 
 ## 结构
 
@@ -35,8 +35,8 @@ skills/<name>/          技能独有文件（SKILL.md + 该技能特有的 refer
 shared/references/      7 个 ts 技能共用的一份 rules / templates / assets
 install.sh              部署：复制技能 + 注入 shared
 sync-back.sh            回同步：本机 → 仓库，自动剔除公共文件
-shared/data/            开发易错清单唯一数据源（detail CLI 读写）
-scripts/detail          清单 CLI：add/list/hit/rm/sync
+shared/data/            开发易错清单唯一数据源（improvement-ai CLI 读写）
+scripts/detail          清单 CLI 内部实现：add/list/hit/rm/sync（对外命令名 improvement-ai）
 scripts/install-universal.sh  清单扇出：渲染锚点块写入各工具全局规则
 ```
 
@@ -46,7 +46,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 `rules/coding-standard.md` 与 `rules/vue-standard.md` 曾出现两种版本（模块 hook `use{Module}` 与 `useTable` 的分叉），现已统一采用模块 hook 版。
 
-## 跨工具全局易错清单（detail）
+## 跨工具全局易错清单（improvement-ai）
 
 一处收录开发易错细节，扇出到各 AI 工具的全局规则入口，**任何工具启动即自动生效，不依赖技能触发**。
 
@@ -88,7 +88,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 ### 命令行（仅收录/同步/维护时用）
 
-**全局可用**：安装器已在 `~/bin/improvement-ai` 生成 wrapper（该目录在 PATH 中），任意目录直接敲 `improvement-ai`，无需 cd 到仓库。换机重装自动更新路径。旧名 `detail` 保留为兼容别名。
+**全局可用**：安装器已在 `~/bin/improvement-ai` 生成 wrapper（该目录在 PATH 中），任意目录直接敲 `improvement-ai`，无需 cd 到仓库。换机重装自动更新路径。命令名统一为 `improvement-ai`，无其他别名。
 
 ```bash
 improvement-ai add "规则文本" --scene frontend --topic form --severity P0   # 收录
