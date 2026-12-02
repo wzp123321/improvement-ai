@@ -15,7 +15,8 @@ usage() {
   detail rm <id>
   detail refresh                   # 晋升高频项 / 归档过期项，重装扇出
   detail restore <id>              # 恢复已归档项
-  detail sync                      # git pull + refresh + 重新安装扇出
+  detail pull                      # git pull --rebase + refresh + 重装扇出（sync 别名）
+  detail sync                      # 同 pull
   detail publish [-m 文本]         # 提交清单改动 + pull --rebase + push + 重装扇出
   detail status                    # 条数 / 未提交改动 / 与远端差距
   detail install                   # 仅重新扇出到各工具
@@ -185,8 +186,23 @@ PY
   install)
     "${REPO_DIR}/scripts/install-universal.sh"
     ;;
-  sync)
-    git -C "$REPO_DIR" pull --rebase && "$0" refresh
+  pull|sync)
+    # 无关未提交改动会挡住 pull --rebase，临时收起，拉完还原
+    stashed=0
+    if ! git -C "$REPO_DIR" diff --quiet || ! git -C "$REPO_DIR" diff --cached --quiet; then
+      git -C "$REPO_DIR" stash push -m "detail-pull-autostash" >/dev/null
+      stashed=1
+      echo "pull: 无关改动已临时收起"
+    fi
+    if ! git -C "$REPO_DIR" pull --rebase; then
+      [ "$stashed" -eq 1 ] && git -C "$REPO_DIR" stash pop >/dev/null 2>&1 || true
+      exit 1
+    fi
+    if [ "$stashed" -eq 1 ]; then
+      git -C "$REPO_DIR" stash pop >/dev/null || echo "warn: stash pop 冲突，请手动 git stash pop"
+    fi
+    "$0" refresh
+    echo "pull: 已拉取并重装扇出"
     ;;
   publish)
     msg="detail: 更新易错清单"
