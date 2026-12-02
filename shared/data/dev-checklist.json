@@ -1,48 +1,5 @@
 {
   "$schema": "internal",
   "description": "开发易错细节唯一数据源。CLI 与安装器均读此文件，在线维护即改此文件。",
-  "items": [
-    {
-      "id": "u-decad2b7",
-      "scene": "common",
-      "topic": "common",
-      "trigger": [
-        "测试C-可删"
-      ],
-      "severity": "P1",
-      "rule": "测试C-可删",
-      "hits": 0,
-      "source": "manual",
-      "created": "2026-12-02",
-      "last_hit": null
-    },
-    {
-      "id": "u-f47a688b",
-      "scene": "common",
-      "topic": "common",
-      "trigger": [
-        "干净验证条目-1796185384"
-      ],
-      "severity": "P1",
-      "rule": "干净验证条目-1796185384",
-      "hits": 0,
-      "source": "manual",
-      "created": "2026-12-02",
-      "last_hit": null
-    },
-    {
-      "id": "u-23ddf1a1",
-      "scene": "common",
-      "topic": "common",
-      "trigger": [
-        "干净验证条目-1796185429"
-      ],
-      "severity": "P1",
-      "rule": "干净验证条目-1796185429",
-      "hits": 0,
-      "source": "manual",
-      "created": "2026-12-02",
-      "last_hit": null
-    }
-  ]
+  "items": []
 }
