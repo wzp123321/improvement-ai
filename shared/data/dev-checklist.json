@@ -1,5 +1,20 @@
 {
   "$schema": "internal",
   "description": "开发易错细节唯一数据源。CLI 与安装器均读此文件，在线维护即改此文件。",
-  "items": []
+  "items": [
+    {
+      "id": "u-741b898a",
+      "scene": "common",
+      "topic": "common",
+      "trigger": [
+        "测试条目B-可删"
+      ],
+      "severity": "P1",
+      "rule": "测试条目B-可删",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    }
+  ]
 }
