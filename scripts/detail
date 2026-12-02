@@ -9,7 +9,7 @@ PYTHON="${PYTHON:-python}"
 usage() {
   cat <<'EOF'
 用法:
-  detail add "规则文本" [--scene frontend|backend|common] [--severity P0|P1] [--source 来源]
+  detail add "规则文本" [--scene frontend|backend|product|common] [--topic 子类] [--severity P0|P1] [--source 来源]
   detail list [--scene scene] [--top] [--archived]
   detail hit <id>                  # 命中一次（自动 refresh）
   detail rm <id>
@@ -28,18 +28,19 @@ case "$cmd" in
   add)
     rule="${1:-}"; [ -z "$rule" ] && { echo "error: 缺少规则文本" >&2; exit 1; }
     shift || true
-    scene="common"; severity="P1"; source="manual"
+    scene="common"; topic="common"; severity="P1"; source="manual"
     while [ $# -gt 0 ]; do
       case "$1" in
         --scene) scene="$2"; shift 2;;
+        --topic) topic="$2"; shift 2;;
         --severity) severity="$2"; shift 2;;
         --source) source="$2"; shift 2;;
         *) echo "error: 未知参数 $1" >&2; exit 1;;
       esac
     done
-    "$PYTHON" - "$DATA" "$rule" "$scene" "$severity" "$source" <<'PY'
-import json, sys, hashlib, re
-path, rule, scene, severity, source = sys.argv[1:6]
+    "$PYTHON" - "$DATA" "$rule" "$scene" "$topic" "$severity" "$source" <<'PY'
+import json, sys, hashlib
+path, rule, scene, topic, severity, source = sys.argv[1:7]
 with open(path, encoding='utf-8') as f: data = json.load(f)
 # id 用规则文本哈希，保证幂等去重
 rid = "u-" + hashlib.sha1(rule.encode()).hexdigest()[:8]
@@ -47,8 +48,9 @@ for it in data['items']:
     if it['id'] == rid or it['rule'] == rule:
         print("exists  " + it['id'] + "  " + it['rule']); sys.exit(0)
 from datetime import date
-data['items'].append({"id": rid, "scene": scene, "severity": severity,
-                      "rule": rule, "hits": 0, "source": source,
+data['items'].append({"id": rid, "scene": scene, "topic": topic,
+                      "trigger": [word for word in rule.replace('，', ' ').split() if len(word) >= 2][:5],
+                      "severity": severity, "rule": rule, "hits": 0, "source": source,
                       "created": date.today().isoformat(), "last_hit": None})
 with open(path, 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, indent=2)

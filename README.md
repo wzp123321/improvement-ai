@@ -50,10 +50,43 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 一处收录开发细节（输入框 maxlength、搜索防抖、下拉默认值等），扇出到各 AI 工具的全局规则入口，**任何工具启动即自动生效，不依赖技能触发**。
 
-数据源：`shared/data/dev-checklist.json`。在线维护 = 在 GitHub 网页改此文件；本地改完 push 即可。
+### 日常开发：不用碰命令行
+
+**打开编译器后什么都不用做。** 规则已在 5 个工具的全局入口里，模型启动就自动加载 L0（P0 前 15 条 + 触发表），不需要你敲命令、不需要@、不需要装插件。
+
+实际发生的事：
+
+1. 你打开 WorkBuddy / Claude Code / Cursor / Trae / 任何读 AGENTS.md 的工具，直接提需求。
+2. 模型启动时看到 L0 块（23 行），写任何功能前先过一遍 P0。
+3. 任务涉及具体层时，模型按触发表自己读分片 —— 写表单读 `frontend/form.md`，写接口读 `backend/api.md`，评审 PRD 读 `product/scope.md`。**不需要你指路**。
+4. 分片里每条带触发关键词和命中数，高频项排前面。
+
+只有三种情况才需要命令行：**收录新细节**、**同步远端改动**、**换机器重装**。
+
+```
+收录新坑 → detail add
+拉别人的改动 → detail sync
+换电脑 → clone + install-universal.sh
+日常写代码 → 什么都不用做
+```
+
+### 三级加载结构
+
+| 级别 | 内容 | 何时进模型上下文 |
+|---|---|---|
+| L0 | P0 前 15 条 + 触发表（23 行） | 每次会话自动注入 |
+| L1 | `scenes/<scene>/_index.md` | 任务涉及该层，模型自己读 |
+| L2 | `scenes/<scene>/<topic>.md`（13 个分片） | 命中触发关键词，模型自己读 |
+| L3 | archived | 不加载，保留在 JSON |
+
+好处：常驻只有 23 行，不会因清单变长而稀释注意力；分片按需读，每个文件都在 1–2KB 内。
+
+### 命令行（仅收录/同步/维护时用）
+
+进入仓库根目录 `D:/workspace/private/person-github/improvement-ai` 后：
 
 ```bash
-./scripts/detail add "规则文本" --scene frontend --severity P0   # 收录
+./scripts/detail add "规则文本" --scene frontend --topic form --severity P0   # 收录
 ./scripts/detail list [--scene frontend] [--top] [--archived]     # 查看（--top 按命中数）
 ./scripts/detail hit <id>                                         # 又踩到一次，命中数 +1（自动 refresh）
 ./scripts/detail rm <id>                                          # 删除
@@ -76,7 +109,24 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 归档项从所有工具入口剔除，但保留在 JSON 中，可 `detail list --archived` 查看、`detail restore <id>` 恢复。阈值写在 `scripts/detail` 顶部 `PROMOTE_AT / STALE_DAYS / NEVER_DAYS`，按需改。
 
-扇出目标（锚点块包裹，只替换标记区间，不碰原有内容）：
+### 分类维度
+
+`--scene` 四层：`frontend` / `backend` / `product` / `common`。
+
+| scene | topic | 触发时机 |
+|---|---|---|
+| frontend | form / list / interaction | 表单、列表、交互状态 |
+| backend | api / data / auth | 接口、数据模型、权限 |
+| product | scope / flow / copy | 需求口径、状态流转、文案 |
+| common | common | 跨层通用 |
+
+`detail add` 不传 `--topic` 时落进 `common` 兜底。新增 topic 需要在 `install-universal.sh` 的 `specs` 列表里加一行并跑 `detail install`。
+
+### 数据源与扇出
+
+唯一真相源：`shared/data/dev-checklist.json`。在线维护 = GitHub 网页改此文件；本地 `detail sync` 拉取。
+
+`install-universal.sh` 从 JSON 渲染 L0 块 + 13 个分片。L0 块用锚点包裹扇出到下面 5 个入口，只替换标记区间，不碰原有内容：
 
 | 工具 | 入口 |
 |---|---|
@@ -86,9 +136,23 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | 通用兜底 | `~/AGENTS.md` |
 | WorkBuddy | `~/.workbuddy/user-*/MEMORY.md`（自动注入每次会话） |
 
-`add/hit/rm/refresh/restore` 会自动重装扇出。`detail sync` 从远端拉取后 refresh + 重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
+`add/hit/rm/refresh/restore` 会自动重装扇出（含分片）。`detail sync` 从远端拉取后 refresh + 重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
 
-WorkBuddy 的块插在 MEMORY.md 顶部「协作要点」之后（第 15 行），不是追加末尾 —— 末尾会被注入截断丢掉。
+### 开箱验证（各工具首次用）
+
+装完后打开任一工具，问一句「**开发易错清单里 P0 有哪些？**」——模型应能直接列出，说明 L0 已加载。再问「**写表单要注意什么？**」——模型应去读 `frontend/form.md` 并给出具体条目，说明分片路径通了。
+
+| 工具 | 验证方式 |
+|---|---|
+| WorkBuddy | 新开会话直接问（自动注入 MEMORY.md）。不生效就重启 WorkBuddy |
+| Claude Code | `claude` 启动后问；或 `cat ~/.claude/rules/dev-checklist.md` 看块 |
+| Cursor | 新会话问；或看 `~/.cursor/rules/dev-checklist.mdc` |
+| Trae | 新会话问；或看 `~/.trae/user_rules/dev-checklist.md` |
+| 其他 | 看 `~/AGENTS.md` 是否被工具读取 |
+
+路径硬编码在 L0 块里（本机 `D:/workspace/.../shared/data/scenes/`），换机器必须重装，否则模型会去旧路径找分片。
+
+WorkBuddy 的块插在 MEMORY.md 顶部「协作要点」之后（第 15 行），不是末尾 —— 末尾会被注入截断丢掉。
 
 注意：`~/.claude/CLAUDE.md` 在亿赛通环境下是密文，故 Claude Code 走官方的 `~/.claude/rules/` 用户级目录，不动该文件。
 

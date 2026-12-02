@@ -10,7 +10,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "form",
+      "trigger": [
+        "input",
+        "textarea",
+        "maxlength",
+        "表单",
+        "v-model"
+      ]
     },
     {
       "id": "fe-search-debounce",
@@ -20,7 +28,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "interaction",
+      "trigger": [
+        "搜索",
+        "input",
+        "防抖",
+        "debounce",
+        "change"
+      ]
     },
     {
       "id": "fe-select-default",
@@ -30,7 +46,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "form",
+      "trigger": [
+        "select",
+        "下拉",
+        "el-select",
+        "v-model",
+        "默认值"
+      ]
     },
     {
       "id": "fe-form-required",
@@ -40,7 +64,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "form",
+      "trigger": [
+        "form",
+        "表单",
+        "必填",
+        "rules",
+        "校验"
+      ]
     },
     {
       "id": "fe-list-pagination",
@@ -50,7 +82,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "list",
+      "trigger": [
+        "table",
+        "列表",
+        "分页",
+        "el-table",
+        "pageSize"
+      ]
     },
     {
       "id": "fe-button-loading",
@@ -60,7 +100,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "interaction",
+      "trigger": [
+        "button",
+        "提交",
+        "保存",
+        "loading",
+        "防重复"
+      ]
     },
     {
       "id": "fe-empty-state",
@@ -70,7 +118,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "list",
+      "trigger": [
+        "empty",
+        "空态",
+        "列表",
+        "表格",
+        "暂无数据"
+      ]
     },
     {
       "id": "fe-date-format",
@@ -80,7 +136,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "form",
+      "trigger": [
+        "date",
+        "日期",
+        "picker",
+        "时间选择",
+        "format"
+      ]
     },
     {
       "id": "be-api-validate",
@@ -90,7 +154,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "api",
+      "trigger": [
+        "Controller",
+        "DTO",
+        "接口",
+        "入参",
+        "@Valid"
+      ]
     },
     {
       "id": "be-enum",
@@ -100,7 +172,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "data",
+      "trigger": [
+        "enum",
+        "枚举",
+        "状态",
+        "类型",
+        "常量"
+      ]
     },
     {
       "id": "be-page-size",
@@ -110,7 +190,14 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "api",
+      "trigger": [
+        "分页",
+        "pageSize",
+        "PageHelper",
+        "list"
+      ]
     },
     {
       "id": "be-time-zone",
@@ -120,7 +207,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "data",
+      "trigger": [
+        "LocalDateTime",
+        "时间",
+        "时区",
+        "日期",
+        "@JsonFormat"
+      ]
     },
     {
       "id": "common-error",
@@ -130,7 +225,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "common",
+      "trigger": [
+        "异常",
+        "Exception",
+        "错误提示",
+        "堆栈",
+        "try"
+      ]
     },
     {
       "id": "common-loading",
@@ -140,7 +243,15 @@
       "hits": 0,
       "source": "初始",
       "created": "2026-12-02",
-      "last_hit": null
+      "last_hit": null,
+      "topic": "common",
+      "trigger": [
+        "异步",
+        "loading",
+        "请求",
+        "失败",
+        "axios"
+      ]
     },
     {
       "id": "common-permission",
@@ -149,6 +260,87 @@
       "rule": "新增接口必须考虑权限与越权",
       "hits": 0,
       "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null,
+      "topic": "common",
+      "trigger": [
+        "权限",
+        "鉴权",
+        "越权",
+        "tenant",
+        "用户"
+      ]
+    },
+    {
+      "id": "u-9ed97e17",
+      "scene": "product",
+      "topic": "scope",
+      "trigger": [
+        "需求口径未明确的字段/状态必须标「待确认」",
+        "不自行假设"
+      ],
+      "severity": "P1",
+      "rule": "需求口径未明确的字段/状态必须标「待确认」，不自行假设",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    },
+    {
+      "id": "u-dd450a8c",
+      "scene": "product",
+      "topic": "flow",
+      "trigger": [
+        "状态流转必须闭环",
+        "含异常分支与回退路径"
+      ],
+      "severity": "P1",
+      "rule": "状态流转必须闭环，含异常分支与回退路径",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    },
+    {
+      "id": "u-e046c648",
+      "scene": "product",
+      "topic": "flow",
+      "trigger": [
+        "删除/提交类操作必须有二次确认与成功反馈"
+      ],
+      "severity": "P1",
+      "rule": "删除/提交类操作必须有二次确认与成功反馈",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    },
+    {
+      "id": "u-caad0b5e",
+      "scene": "product",
+      "topic": "copy",
+      "trigger": [
+        "空态、错误态、加载态必须有明确文案",
+        "不能空白"
+      ],
+      "severity": "P1",
+      "rule": "空态、错误态、加载态必须有明确文案，不能空白",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    },
+    {
+      "id": "u-e84bc045",
+      "scene": "product",
+      "topic": "scope",
+      "trigger": [
+        "同名字段在不同页面口径必须一致"
+      ],
+      "severity": "P1",
+      "rule": "同名字段在不同页面口径必须一致",
+      "hits": 0,
+      "source": "manual",
       "created": "2026-12-02",
       "last_hit": null
     }

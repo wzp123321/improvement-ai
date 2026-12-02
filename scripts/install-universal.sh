@@ -1,47 +1,118 @@
 #!/usr/bin/env bash
-# 把 dev-checklist.json 渲染成锚点块，扇出到各 AI 工具的全局规则入口。
+# 把 dev-checklist.json 渲染成三级加载结构：
+#   L0 常驻块 → 扇出到各工具全局入口（P0 前 15 条 + 触发表，控制在 25 行内）
+#   L1 各层 _index.md → 任务涉及该层时读
+#   L2 topic 分片 → 按触发表精确读
 # 幂等：只替换 BEGIN/END 之间的内容，不碰其他内容。
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA="${REPO_DIR}/shared/data/dev-checklist.json"
+SCENES="${REPO_DIR}/shared/data/scenes"
 PYTHON="${PYTHON:-python}"
 BEGIN='<!-- BEGIN dev-checklist (managed by improvement-ai) -->'
 END='<!-- END dev-checklist -->'
+P0_LIMIT=15
 
 TMPDIR_LOCAL="$(mktemp -d)"
 BLOCK="${TMPDIR_LOCAL}/block.md"
 
-# 渲染清单块：python 只输出到 stdout，落盘一律走 bash 重定向（加密环境要求）
-"$PYTHON" - "$DATA" > "$BLOCK" <<'PY'
+# Windows 路径转成正斜杠形式，供模型用 Read 工具访问
+if command -v cygpath >/dev/null 2>&1; then
+  REPO_DISPLAY="$(cygpath -m "$REPO_DIR")"
+else
+  REPO_DISPLAY="$REPO_DIR"
+fi
+
+# ---- L0 常驻块 ----
+"$PYTHON" - "$DATA" "$REPO_DISPLAY" "$P0_LIMIT" > "$BLOCK" <<'PY'
 import json, sys
-with open(sys.argv[1], encoding='utf-8') as f:
+path, repo, limit = sys.argv[1], sys.argv[2], int(sys.argv[3])
+with open(path, encoding='utf-8') as f:
     items = [i for i in json.load(f)['items'] if i['severity'] != 'archived']
+p0 = sorted([i for i in items if i['severity'] == 'P0'], key=lambda i: -i['hits'])[:limit]
 print('<!-- BEGIN dev-checklist (managed by improvement-ai) -->')
-print('## 开发易错清单（全局规则）')
+print('## 开发易错清单（L0 必查）')
 print()
-print('写任何功能前逐条自检。反复踩到的条目执行 `detail hit <id>` 累加命中数，')
-print('高频条目会被提升为硬规则。新增条目执行 `detail add "规则" --scene frontend`。')
+print('写任何功能前先过一遍下列 P0；踩到就执行 `detail hit <id>`。')
+print(f'按任务类型读分片：{repo}/shared/data/scenes/ （见下方触发表）。')
 print()
-for sev, title in [('P0', '### P0（必查）'), ('P1', '### P1（按需）')]:
-    group = [i for i in items if i['severity'] == sev]
-    if not group:
-        continue
-    print(title)
-    print()
-    for i in group:
-        mark = f" h={i['hits']}" if i['hits'] else ''
-        print(f"- [{i['scene']}] {i['rule']}（`{i['id']}`{mark}）")
-    print()
+for i in p0:
+    print(f"- [{i['scene']}/{i['topic']}] {i['rule']}（`{i['id']}`）")
+print()
+print('### 按需加载（L1/L2）')
+print('- 前端表单/输入 → frontend/form.md；列表/分页 → frontend/list.md；防抖/loading → frontend/interaction.md')
+print('- 后端接口/入参 → backend/api.md；枚举/字段/时间 → backend/data.md；权限 → backend/auth.md')
+print('- 产品设计：需求口径 → product/scope.md；流程 → product/flow.md；文案 → product/copy.md')
+print('- 任何任务 → common.md；完整数据 → shared/data/dev-checklist.json')
 print('<!-- END dev-checklist -->')
 PY
 
+# ---- L1/L2 分片渲染 ----
+"$PYTHON" - > "${TMPDIR_LOCAL}/specs" <<'PY'
+specs = [
+    ('frontend', '_index', 'frontend/_index.md'), ('frontend', 'form', 'frontend/form.md'),
+    ('frontend', 'list', 'frontend/list.md'), ('frontend', 'interaction', 'frontend/interaction.md'),
+    ('backend', '_index', 'backend/_index.md'), ('backend', 'api', 'backend/api.md'),
+    ('backend', 'data', 'backend/data.md'), ('backend', 'auth', 'backend/auth.md'),
+    ('product', '_index', 'product/_index.md'), ('product', 'scope', 'product/scope.md'),
+    ('product', 'flow', 'product/flow.md'), ('product', 'copy', 'product/copy.md'),
+    ('common', 'common', 'common.md'),
+]
+for s, t, p in specs:
+    print(f"{s}|{t}|{p}")
+PY
+
+while IFS='|' read -r scene topic rel; do
+  # Windows 下 python print 输出 CRLF，read 会把 \r 留在末字段 → 文件名带 \uf00d
+  rel="${rel%$'\r'}"; scene="${scene%$'\r'}"; topic="${topic%$'\r'}"
+  [ -z "$rel" ] && continue
+  mkdir -p "$(dirname "${SCENES}/${rel}")"
+  "$PYTHON" - "$DATA" "$scene" "$topic" > "${SCENES}/${rel}" <<'PY'
+import json, sys
+path, scene, topic = sys.argv[1:4]
+with open(path, encoding='utf-8') as f:
+    items = json.load(f)['items']
+items = [i for i in items if i['severity'] != 'archived']
+if topic == '_index':
+    items = [i for i in items if i['scene'] == scene]
+    title = f"# L1 · {scene} 层索引"
+    tip = f"本层共 {len(items)} 条。按任务类型读下方 topic 分片；全部都要看时读本文件即可。"
+elif topic == 'common':
+    items = [i for i in items if i['scene'] == 'common']
+    title = "# L2 · common 跨层通用"
+    tip = "任何写码任务都适用。"
+else:
+    items = [i for i in items if i['scene'] == scene and i['topic'] == topic]
+    title = f"# L2 · {scene}/{topic}"
+    tip = "按触发关键词命中本分片时读；未命中不必读。"
+print(title); print(); print(tip); print()
+print("> 本文件由 `detail install` 从 JSON 渲染，勿手改。")
+print()
+for sev in ('P0', 'P1'):
+    group = [i for i in items if i['severity'] == sev]
+    if not group:
+        continue
+    group.sort(key=lambda i: -i['hits'])
+    print(f"## {sev}")
+    print()
+    for i in group:
+        mark = f" h={i['hits']}" if i['hits'] else ''
+        trig = '、'.join(i.get('trigger', []))
+        print(f"- {i['rule']}（`{i['id']}`{mark}）")
+        if trig:
+            print(f"  触发：{trig}")
+    print()
+PY
+done < "${TMPDIR_LOCAL}/specs"
+echo "rendered  $(wc -l < "${TMPDIR_LOCAL}/specs") 个分片 → ${SCENES}"
+
+# ---- 扇出 L0 块 ----
 write_block() {
   local target="$1"
   mkdir -p "$(dirname "$target")"
   local tmp="${TMPDIR_LOCAL}/out"
   if [ -f "$target" ] && grep -qF "$BEGIN" "$target" 2>/dev/null; then
-    # 先删掉所有旧块（含标记行），再追加拿到的一份 —— 自愈历史重复
     awk '
       index($0, "BEGIN dev-checklist") { skip = 1; next }
       index($0, "END dev-checklist")   { skip = 0; next }
@@ -61,17 +132,15 @@ write_block() {
   fi
 }
 
-# 五个全局入口 + 项目级兜底
 targets=(
-  "${HOME}/.claude/rules/dev-checklist.md"                 # Claude Code 用户级规则（官方全局 rules）
-  "${HOME}/.cursor/rules/dev-checklist.mdc"                # Cursor 用户级规则
-  "${HOME}/.trae/user_rules/dev-checklist.md"              # Trae 用户规则
-  "${HOME}/AGENTS.md"                                      # 通用兜底（Codex/Aider 等）
+  "${HOME}/.claude/rules/dev-checklist.md"
+  "${HOME}/.cursor/rules/dev-checklist.mdc"
+  "${HOME}/.trae/user_rules/dev-checklist.md"
+  "${HOME}/AGENTS.md"
 )
 for t in "${targets[@]}"; do write_block "$t"; done
 
-# WorkBuddy MEMORY.md 注入有长度截断（用户原有「协作要点」已置顶防截断），
-# 块必须插在协作要点之后的第一个 ## 标题前，追加到末尾会被截掉。
+# WorkBuddy MEMORY.md 注入有截断，块插到「协作要点」后的第一个 ## 标题前
 write_block_top() {
   local target="$1"
   local tmp="${TMPDIR_LOCAL}/out"
@@ -97,4 +166,4 @@ for m in "${HOME}"/.workbuddy/user-*/MEMORY.md; do write_block_top "$m"; done
 shopt -u nullglob
 
 echo
-echo "完成：清单块已同步到全局规则入口。"
+echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}。"
