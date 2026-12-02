@@ -65,11 +65,12 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 清单为空时 L0 只有触发表（13 行），模型读不到任何条目；收录第一条后立刻生效。
 
-只有三种情况才需要命令行：**收录新细节**、**同步远端改动**、**换机器重装**。
+只有四种情况才需要命令行：**收录新细节**、**推送/拉取**、**查状态**、**换机器重装**。
 
 ```
 收录新坑 → detail add
-拉别人的改动 → detail sync
+推到 GitHub / 拉别人的改动 → detail publish / detail sync
+看条数和未推送改动 → detail status
 换电脑 → clone + install-universal.sh
 日常写代码 → 什么都不用做
 ```
@@ -96,7 +97,9 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 ./scripts/detail rm <id>                                          # 删除
 ./scripts/detail refresh                                          # 晋升高频项 / 归档过期项
 ./scripts/detail restore <id>                                     # 恢复已归档项
-./scripts/detail sync                                             # pull + refresh + 重装扇出
+./scripts/detail sync                                             # 拉取：pull + refresh + 重装扇出
+./scripts/detail publish [-m "提交信息"]                          # 推送：提交清单改动 + pull --rebase + push + 重装扇出
+./scripts/detail status                                           # 条数 / 未提交改动 / 与远端差距
 ./scripts/detail install                                          # 只重装扇出
 ```
 
@@ -140,7 +143,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | 通用兜底 | `~/AGENTS.md` |
 | WorkBuddy | `~/.workbuddy/user-*/MEMORY.md`（自动注入每次会话） |
 
-`add/hit/rm/refresh/restore` 会自动重装扇出（含分片）。`detail sync` 从远端拉取后 refresh + 重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
+`add/hit/rm/refresh/restore` 会自动重装扇出（含分片），但**不碰 git**。推送必须显式 `detail publish`——它只提交清单相关文件（`shared/data/`、`scripts/`），不会把你其他未提交的改动带上。`sync` 拉取后 refresh + 重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
 
 ### 开箱验证（各工具首次用）
 

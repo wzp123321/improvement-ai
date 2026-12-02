@@ -200,12 +200,22 @@ PY
       shared/data/dev-checklist.json shared/data/scenes \
       scripts/detail scripts/install-universal.sh
     if git -C "$REPO_DIR" diff --cached --quiet; then
-      echo "publish: 无本地改动"
+      echo "publish: 无清单改动"
     else
       git -C "$REPO_DIR" commit -m "$msg"
     fi
+    # 无关未提交改动会挡住 pull --rebase，临时收起，推完还原
+    stashed=0
+    if ! git -C "$REPO_DIR" diff --quiet || ! git -C "$REPO_DIR" diff --cached --quiet; then
+      git -C "$REPO_DIR" stash push -m "detail-publish-autostash" >/dev/null
+      stashed=1
+      echo "publish: 无关改动已临时收起"
+    fi
     git -C "$REPO_DIR" pull --rebase
     git -C "$REPO_DIR" push
+    if [ "$stashed" -eq 1 ]; then
+      git -C "$REPO_DIR" stash pop >/dev/null || echo "warn: stash pop 冲突，请手动 git stash pop"
+    fi
     "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
     echo "publish: 已推送并重装扇出"
     ;;
