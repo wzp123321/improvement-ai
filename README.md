@@ -68,9 +68,9 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 只有四种情况才需要命令行：**收录新细节**、**推送/拉取**、**查状态**、**换机器重装**。
 
 ```
-收录新坑 → detail add
-推到 GitHub / 拉别人的改动 → detail publish / detail pull（sync 是别名）
-看条数和未推送改动 → detail status
+收录新坑 → improvement-ai add
+推到 GitHub / 拉别人的改动 → improvement-ai publish / improvement-ai pull（sync 是别名）
+看条数和未推送改动 → improvement-ai status
 换电脑 → clone + install-universal.sh
 日常写代码 → 什么都不用做
 ```
@@ -88,24 +88,24 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 ### 命令行（仅收录/同步/维护时用）
 
-**全局可用**：安装器已在 `~/bin/detail` 生成 wrapper（该目录在 PATH 中），任意目录直接敲 `detail`，无需 cd 到仓库。换机重装自动更新路径。
+**全局可用**：安装器已在 `~/bin/improvement-ai` 生成 wrapper（该目录在 PATH 中），任意目录直接敲 `improvement-ai`，无需 cd 到仓库。换机重装自动更新路径。旧名 `detail` 保留为兼容别名。
 
 ```bash
-./scripts/detail add "规则文本" --scene frontend --topic form --severity P0   # 收录
-./scripts/detail list [--scene frontend] [--top] [--archived]     # 查看（--top 按命中数）
-./scripts/detail hit <id>                                         # 又踩到一次，命中数 +1（自动 refresh）
-./scripts/detail rm <id>                                          # 删除
-./scripts/detail refresh                                          # 晋升高频项 / 归档过期项
-./scripts/detail restore <id>                                     # 恢复已归档项
-./scripts/detail pull                                             # 拉取：pull --rebase + refresh + 重装扇出（sync 同义）
-./scripts/detail publish [-m "提交信息"]                          # 推送：提交清单改动 + pull --rebase + push + 重装扇出
-./scripts/detail status                                           # 条数 / 未提交改动 / 与远端差距
-./scripts/detail install                                          # 只重装扇出
+improvement-ai add "规则文本" --scene frontend --topic form --severity P0   # 收录
+improvement-ai list [--scene frontend] [--top] [--archived]     # 查看（--top 按命中数）
+improvement-ai hit <id>                                         # 又踩到一次，命中数 +1（自动 refresh）
+improvement-ai rm <id>                                          # 删除
+improvement-ai refresh                                          # 晋升高频项 / 归档过期项
+improvement-ai restore <id>                                     # 恢复已归档项
+improvement-ai pull                                             # 拉取：pull --rebase + refresh + 重装扇出（sync 同义）
+improvement-ai publish [-m "提交信息"]                          # 推送：提交清单改动 + pull --rebase + push + 重装扇出
+improvement-ai status                                           # 条数 / 未提交改动 / 与远端差距
+improvement-ai install                                          # 只重装扇出
 ```
 
 ### 晋升与衰减
 
-`detail refresh` 自动执行，`hit` 与 `sync` 也会触发。三态：`P0` / `P1` / `archived`。
+`improvement-ai refresh` 自动执行，`hit` 与 `sync` 也会触发。三态：`P0` / `P1` / `archived`。
 
 | 条件 | 动作 |
 |---|---|
@@ -114,7 +114,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | 从未命中、创建满 365 天 | 归档（防止半年内清空预防性规则） |
 | 对归档项执行 `hit` | 自动复活为原级别，命中数 +1 |
 
-归档项从所有工具入口剔除，但保留在 JSON 中，可 `detail list --archived` 查看、`detail restore <id>` 恢复。阈值写在 `scripts/detail` 顶部 `PROMOTE_AT / STALE_DAYS / NEVER_DAYS`，按需改。
+归档项从所有工具入口剔除，但保留在 JSON 中，可 `improvement-ai list --archived` 查看、`improvement-ai restore <id>` 恢复。阈值写在 `scripts/detail` 顶部 `PROMOTE_AT / STALE_DAYS / NEVER_DAYS`，按需改。
 
 ### 分类维度
 
@@ -127,11 +127,11 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | product | scope / flow / copy | 需求口径、状态流转、文案 |
 | common | common | 跨层通用 |
 
-`detail add` 不传 `--topic` 时落进 `common` 兜底。新增 topic 需要在 `install-universal.sh` 的 `specs` 列表里加一行并跑 `detail install`。
+`improvement-ai add` 不传 `--topic` 时落进 `common` 兜底。新增 topic 需要在 `install-universal.sh` 的 `specs` 列表里加一行并跑 `improvement-ai install`。
 
 ### 数据源与扇出
 
-唯一真相源：`shared/data/dev-checklist.json`。在线维护 = GitHub 网页改此文件；本地 `detail sync` 拉取。
+唯一真相源：`shared/data/dev-checklist.json`。在线维护 = GitHub 网页改此文件；本地 `improvement-ai pull` 拉取。
 
 `install-universal.sh` 从 JSON 渲染 L0 块 + 13 个分片。L0 块用锚点包裹扇出到下面 5 个入口，只替换标记区间，不碰原有内容：
 
@@ -143,17 +143,17 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | 通用兜底 | `~/AGENTS.md` |
 | WorkBuddy | `~/.workbuddy/user-*/MEMORY.md`（自动注入每次会话） |
 
-`add/hit/rm/refresh/restore` 会自动重装扇出（含分片），但**不碰 git**。推送必须显式 `detail publish`——它只提交清单相关文件（`shared/data/`、`scripts/`），不会把你其他未提交的改动带上。`pull`（`sync` 同义）拉取后 refresh + 重装；两者都会临时 stash 无关未提交改动，拉完还原，避免 `pull --rebase` 被挡。换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
+`add/hit/rm/refresh/restore` 会自动重装扇出（含分片），但**不碰 git**。推送必须显式 `improvement-ai publish`——它只提交清单相关文件（`shared/data/`、`scripts/`），不会把你其他未提交的改动带上。`pull`（`sync` 同义）拉取后 refresh + 重装；两者都会临时 stash 无关未提交改动，拉完还原，避免 `pull --rebase` 被挡。换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
 
 ### 开箱验证（各工具首次用）
 
 清单初始为空，先收录一条再验证：
 
 ```bash
-./scripts/detail add "测试：表单必填项前端后端都要校验" --scene frontend --topic form --severity P0
+improvement-ai add "测试：表单必填项前端后端都要校验" --scene frontend --topic form --severity P0
 ```
 
-然后打开任一工具，问「**开发易错清单里 P0 有哪些？**」——模型应列出刚收录那条，说明 L0 已加载。再问「**写表单要注意什么？**」——模型应读 `frontend/form.md` 给出该条目，说明分片路径通了。验证完 `detail rm <id>` 删掉测试条目。
+然后打开任一工具，问「**开发易错清单里 P0 有哪些？**」——模型应列出刚收录那条，说明 L0 已加载。再问「**写表单要注意什么？**」——模型应读 `frontend/form.md` 给出该条目，说明分片路径通了。验证完 `improvement-ai rm <id>` 删掉测试条目。
 
 | 工具 | 验证方式 |
 |---|---|

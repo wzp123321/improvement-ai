@@ -169,15 +169,17 @@ for m in "${HOME}"/.workbuddy/user-*/MEMORY.md; do write_block_top "$m"; done
 shopt -u nullglob
 
 # ---- 全局 CLI wrapper（~/bin 已在 PATH，无需 cd 到仓库）----
-WRAPPER="${HOME}/bin/detail"
-mkdir -p "$(dirname "$WRAPPER")"
-cat > "$WRAPPER" <<EOF
+mkdir -p "${HOME}/bin"
+for name in improvement-ai detail; do
+  WRAPPER="${HOME}/bin/${name}"
+  cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 # 由 improvement-ai 安装器生成，勿手改。换机重装自动更新路径。
 exec "${REPO_DIR}/scripts/detail" "\$@"
 EOF
-chmod +x "$WRAPPER"
-echo "created   ${WRAPPER}  (全局命令 detail)"
+  chmod +x "$WRAPPER"
+  echo "created   ${WRAPPER}  (全局命令 ${name})"
+done
 
 echo
 echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；全局命令 detail 已就位。"
