@@ -34,7 +34,10 @@ p0 = sorted([i for i in items if i['severity'] == 'P0'], key=lambda i: -i['hits'
 print('<!-- BEGIN dev-checklist (managed by improvement-ai) -->')
 print('## 开发易错清单（L0 必查）')
 print()
-print('写任何功能前先过一遍下列 P0；踩到就执行 `detail hit <id>`。')
+if p0:
+    print(f'下列 P0 共 {len(p0)} 条，写任何功能前先过一遍；踩到就执行 `detail hit <id>`。')
+else:
+    print('清单为空：遇到可复用的易错细节时用 `detail add` 收录；收录后自动生效。')
 print(f'按任务类型读分片：{repo}/shared/data/scenes/ （见下方触发表）。')
 print()
 for i in p0:
