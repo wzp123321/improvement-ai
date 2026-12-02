@@ -54,12 +54,27 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 ```bash
 ./scripts/detail add "规则文本" --scene frontend --severity P0   # 收录
-./scripts/detail list [--scene frontend] [--top]                  # 查看（--top 按命中数）
-./scripts/detail hit <id>                                         # 又踩到一次，命中数 +1
+./scripts/detail list [--scene frontend] [--top] [--archived]     # 查看（--top 按命中数）
+./scripts/detail hit <id>                                         # 又踩到一次，命中数 +1（自动 refresh）
 ./scripts/detail rm <id>                                          # 删除
-./scripts/detail sync                                             # pull + 重装扇出
+./scripts/detail refresh                                          # 晋升高频项 / 归档过期项
+./scripts/detail restore <id>                                     # 恢复已归档项
+./scripts/detail sync                                             # pull + refresh + 重装扇出
 ./scripts/detail install                                          # 只重装扇出
 ```
+
+### 晋升与衰减
+
+`detail refresh` 自动执行，`hit` 与 `sync` 也会触发。三态：`P0` / `P1` / `archived`。
+
+| 条件 | 动作 |
+|---|---|
+| P1 且 `hits >= 3` | 升为 P0 |
+| 有命中史、180 天未再命中 | 归档 |
+| 从未命中、创建满 365 天 | 归档（防止半年内清空预防性规则） |
+| 对归档项执行 `hit` | 自动复活为原级别，命中数 +1 |
+
+归档项从所有工具入口剔除，但保留在 JSON 中，可 `detail list --archived` 查看、`detail restore <id>` 恢复。阈值写在 `scripts/detail` 顶部 `PROMOTE_AT / STALE_DAYS / NEVER_DAYS`，按需改。
 
 扇出目标（锚点块包裹，只替换标记区间，不碰原有内容）：
 
@@ -71,7 +86,9 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 | 通用兜底 | `~/AGENTS.md` |
 | WorkBuddy | `~/.workbuddy/user-*/MEMORY.md`（自动注入每次会话） |
 
-`add/hit/rm` 会自动重装扇出。`detail sync` 从远端拉取后重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
+`add/hit/rm/refresh/restore` 会自动重装扇出。`detail sync` 从远端拉取后 refresh + 重装；换机器 clone 后跑一次 `./scripts/install-universal.sh` 即全工具就位。
+
+WorkBuddy 的块插在 MEMORY.md 顶部「协作要点」之后（第 15 行），不是追加末尾 —— 末尾会被注入截断丢掉。
 
 注意：`~/.claude/CLAUDE.md` 在亿赛通环境下是密文，故 Claude Code 走官方的 `~/.claude/rules/` 用户级目录，不动该文件。
 

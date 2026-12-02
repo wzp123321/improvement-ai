@@ -16,7 +16,7 @@ BLOCK="${TMPDIR_LOCAL}/block.md"
 "$PYTHON" - "$DATA" > "$BLOCK" <<'PY'
 import json, sys
 with open(sys.argv[1], encoding='utf-8') as f:
-    items = json.load(f)['items']
+    items = [i for i in json.load(f)['items'] if i['severity'] != 'archived']
 print('<!-- BEGIN dev-checklist (managed by improvement-ai) -->')
 print('## 开发易错清单（全局规则）')
 print()

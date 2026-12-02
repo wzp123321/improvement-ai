@@ -10,10 +10,12 @@ usage() {
   cat <<'EOF'
 用法:
   detail add "规则文本" [--scene frontend|backend|common] [--severity P0|P1] [--source 来源]
-  detail list [--scene scene] [--top]
-  detail hit <id>
+  detail list [--scene scene] [--top] [--archived]
+  detail hit <id>                  # 命中一次（自动 refresh）
   detail rm <id>
-  detail sync                      # git pull + 重新安装扇出
+  detail refresh                   # 晋升高频项 / 归档过期项，重装扇出
+  detail restore <id>              # 恢复已归档项
+  detail sync                      # git pull + refresh + 重新安装扇出
   detail install                   # 仅重新扇出到各工具
   detail path                      # 打印数据源路径
 EOF
@@ -44,8 +46,10 @@ rid = "u-" + hashlib.sha1(rule.encode()).hexdigest()[:8]
 for it in data['items']:
     if it['id'] == rid or it['rule'] == rule:
         print("exists  " + it['id'] + "  " + it['rule']); sys.exit(0)
+from datetime import date
 data['items'].append({"id": rid, "scene": scene, "severity": severity,
-                      "rule": rule, "hits": 0, "source": source})
+                      "rule": rule, "hits": 0, "source": source,
+                      "created": date.today().isoformat(), "last_hit": None})
 with open(path, 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
     f.write('\n')
@@ -54,22 +58,26 @@ PY
     "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
     ;;
   list)
-    scene=""; top=0
+    scene=""; top=0; archived=0
     while [ $# -gt 0 ]; do
       case "$1" in
         --scene) scene="$2"; shift 2;;
         --top) top=1; shift;;
+        --archived) archived=1; shift;;
         *) echo "error: 未知参数 $1" >&2; exit 1;;
       esac
     done
-    "$PYTHON" - "$DATA" "$scene" "$top" <<'PY'
+    "$PYTHON" - "$DATA" "$scene" "$top" "$archived" <<'PY'
 import json, sys
-path, scene, top = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
+path, scene = sys.argv[1], sys.argv[2]
+top, archived = sys.argv[3] == '1', sys.argv[4] == '1'
 with open(path, encoding='utf-8') as f: items = json.load(f)['items']
+items = [i for i in items if (i['severity'] == 'archived') == archived]
 if scene: items = [i for i in items if i['scene'] == scene]
 if top: items.sort(key=lambda i: -i['hits'])
 for i in items:
-    print(f"{i['severity']:<2} {i['id']:<20} h={i['hits']:<3} [{i['scene']}] {i['rule']}")
+    tag = 'ARCH' if i['severity'] == 'archived' else i['severity']
+    print(f"{tag:<4} {i['id']:<20} h={i['hits']:<3} [{i['scene']}] {i['rule']}")
 print(f"-- {len(items)} 条")
 PY
     ;;
@@ -77,17 +85,23 @@ PY
     id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
     "$PYTHON" - "$DATA" "$id" <<'PY'
 import json, sys
+from datetime import date
 path, rid = sys.argv[1:3]
 with open(path, encoding='utf-8') as f: data = json.load(f)
 for it in data['items']:
     if it['id'] == rid:
         it['hits'] += 1
+        it['last_hit'] = date.today().isoformat()
+        if it['severity'] == 'archived':
+            it['severity'] = it.get('prev_severity', 'P1')
+            it.pop('archived_at', None)
+            print(f"revive  {rid}")
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
         print(f"hit     {rid} -> {it['hits']}"); sys.exit(0)
 print("error: 未找到 id " + rid, file=sys.stderr); sys.exit(1)
 PY
-    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    "$0" refresh >/dev/null
     ;;
   rm)
     id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
@@ -105,11 +119,70 @@ print("removed " + rid)
 PY
     "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
     ;;
+  refresh)
+    "$PYTHON" - "$DATA" <<'PY'
+import json, sys
+from datetime import date, datetime
+path = sys.argv[1]
+PROMOTE_AT = 3       # 命中满 3 次，P1 -> P0
+STALE_DAYS = 180     # 有命中史、180 天未再踩 -> 归档
+NEVER_DAYS = 365     # 从未命中、创建满 365 天 -> 归档
+with open(path, encoding='utf-8') as f: data = json.load(f)
+today = date.today()
+changed = []
+for it in data['items']:
+    if it['severity'] == 'archived':
+        continue
+    hits = it.get('hits', 0)
+    if it['severity'] == 'P1' and hits >= PROMOTE_AT:
+        it['severity'] = 'P0'
+        changed.append(f"promote {it['id']} -> P0 (hits={hits})")
+        continue
+    last = it.get('last_hit')
+    created = it.get('created')
+    ref = last or created
+    if not ref:
+        continue
+    try:
+        age = (today - date.fromisoformat(ref)).days
+    except (ValueError, TypeError):
+        continue
+    stale = (last and age >= STALE_DAYS) or (not last and age >= NEVER_DAYS)
+    if stale:
+        it['prev_severity'] = it['severity']
+        it['severity'] = 'archived'
+        it['archived_at'] = today.isoformat()
+        changed.append(f"archive {it['id']} ({age}d 未命中)")
+if changed:
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+for c in changed: print(c)
+print(f"refresh: {len(changed)} 项变更")
+PY
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    ;;
+  restore)
+    id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
+    "$PYTHON" - "$DATA" "$id" <<'PY'
+import json, sys
+path, rid = sys.argv[1:3]
+with open(path, encoding='utf-8') as f: data = json.load(f)
+for it in data['items']:
+    if it['id'] == rid and it['severity'] == 'archived':
+        it['severity'] = it.get('prev_severity', 'P1')
+        it.pop('archived_at', None); it.pop('prev_severity', None)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+        print("restored " + rid); sys.exit(0)
+print("error: 未找到已归档的 id " + rid, file=sys.stderr); sys.exit(1)
+PY
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    ;;
   install)
     "${REPO_DIR}/scripts/install-universal.sh"
     ;;
   sync)
-    git -C "$REPO_DIR" pull --rebase && "${REPO_DIR}/scripts/install-universal.sh"
+    git -C "$REPO_DIR" pull --rebase && "$0" refresh
     ;;
   path)
     echo "$DATA"

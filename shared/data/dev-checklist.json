@@ -8,7 +8,9 @@
       "severity": "P0",
       "rule": "文本输入框必须明确 maxlength，并与后端字段长度一致",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-search-debounce",
@@ -16,7 +18,9 @@
       "severity": "P0",
       "rule": "搜索框必须防抖（默认 300ms），卸载时清理 timer",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-select-default",
@@ -24,7 +28,9 @@
       "severity": "P0",
       "rule": "下拉框默认值必须显式定义，区分「未选择」与「空值」",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-form-required",
@@ -32,7 +38,9 @@
       "severity": "P0",
       "rule": "必填项前端校验与后端校验双写，错误提示贴近字段",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-list-pagination",
@@ -40,7 +48,9 @@
       "severity": "P0",
       "rule": "列表默认分页，禁止一次性拉全量",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-button-loading",
@@ -48,7 +58,9 @@
       "severity": "P0",
       "rule": "提交/保存按钮必须有 loading 态防重复点击",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-empty-state",
@@ -56,7 +68,9 @@
       "severity": "P1",
       "rule": "列表/表格空态必须有明确展示，不能是空白",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "fe-date-format",
@@ -64,7 +78,9 @@
       "severity": "P1",
       "rule": "日期选择器必须明确格式（yyyy-MM-dd）与默认值",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "be-api-validate",
@@ -72,7 +88,9 @@
       "severity": "P0",
       "rule": "入参必须校验必填与长度，不能只信前端",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "be-enum",
@@ -80,7 +98,9 @@
       "severity": "P0",
       "rule": "状态/类型必须用枚举，禁止魔法数字",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "be-page-size",
@@ -88,7 +108,9 @@
       "severity": "P0",
       "rule": "分页接口必须有 pageSize 上限",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "be-time-zone",
@@ -96,7 +118,9 @@
       "severity": "P1",
       "rule": "时间字段必须明确时区与格式",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "common-error",
@@ -104,7 +128,9 @@
       "severity": "P0",
       "rule": "错误提示面向用户，禁止暴露堆栈",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "common-loading",
@@ -112,7 +138,9 @@
       "severity": "P1",
       "rule": "异步操作必须有加载态与失败态",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     },
     {
       "id": "common-permission",
@@ -120,7 +148,9 @@
       "severity": "P1",
       "rule": "新增接口必须考虑权限与越权",
       "hits": 0,
-      "source": "初始"
+      "source": "初始",
+      "created": "2026-12-02",
+      "last_hit": null
     }
   ]
 }
