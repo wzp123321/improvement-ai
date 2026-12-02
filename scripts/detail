@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# 开发易错细节管理 CLI —— 所有工具共用同一份 JSON 数据源
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DATA="${REPO_DIR}/shared/data/dev-checklist.json"
+PYTHON="${PYTHON:-python}"
+
+usage() {
+  cat <<'EOF'
+用法:
+  detail add "规则文本" [--scene frontend|backend|common] [--severity P0|P1] [--source 来源]
+  detail list [--scene scene] [--top]
+  detail hit <id>
+  detail rm <id>
+  detail sync                      # git pull + 重新安装扇出
+  detail install                   # 仅重新扇出到各工具
+  detail path                      # 打印数据源路径
+EOF
+}
+
+[ $# -eq 0 ] && { usage; exit 0; }
+cmd="$1"; shift
+
+case "$cmd" in
+  add)
+    rule="${1:-}"; [ -z "$rule" ] && { echo "error: 缺少规则文本" >&2; exit 1; }
+    shift || true
+    scene="common"; severity="P1"; source="manual"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --scene) scene="$2"; shift 2;;
+        --severity) severity="$2"; shift 2;;
+        --source) source="$2"; shift 2;;
+        *) echo "error: 未知参数 $1" >&2; exit 1;;
+      esac
+    done
+    "$PYTHON" - "$DATA" "$rule" "$scene" "$severity" "$source" <<'PY'
+import json, sys, hashlib, re
+path, rule, scene, severity, source = sys.argv[1:6]
+with open(path, encoding='utf-8') as f: data = json.load(f)
+# id 用规则文本哈希，保证幂等去重
+rid = "u-" + hashlib.sha1(rule.encode()).hexdigest()[:8]
+for it in data['items']:
+    if it['id'] == rid or it['rule'] == rule:
+        print("exists  " + it['id'] + "  " + it['rule']); sys.exit(0)
+data['items'].append({"id": rid, "scene": scene, "severity": severity,
+                      "rule": rule, "hits": 0, "source": source})
+with open(path, 'w', encoding='utf-8') as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+    f.write('\n')
+print("added   " + rid + "  " + rule)
+PY
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    ;;
+  list)
+    scene=""; top=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --scene) scene="$2"; shift 2;;
+        --top) top=1; shift;;
+        *) echo "error: 未知参数 $1" >&2; exit 1;;
+      esac
+    done
+    "$PYTHON" - "$DATA" "$scene" "$top" <<'PY'
+import json, sys
+path, scene, top = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
+with open(path, encoding='utf-8') as f: items = json.load(f)['items']
+if scene: items = [i for i in items if i['scene'] == scene]
+if top: items.sort(key=lambda i: -i['hits'])
+for i in items:
+    print(f"{i['severity']:<2} {i['id']:<20} h={i['hits']:<3} [{i['scene']}] {i['rule']}")
+print(f"-- {len(items)} 条")
+PY
+    ;;
+  hit)
+    id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
+    "$PYTHON" - "$DATA" "$id" <<'PY'
+import json, sys
+path, rid = sys.argv[1:3]
+with open(path, encoding='utf-8') as f: data = json.load(f)
+for it in data['items']:
+    if it['id'] == rid:
+        it['hits'] += 1
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+        print(f"hit     {rid} -> {it['hits']}"); sys.exit(0)
+print("error: 未找到 id " + rid, file=sys.stderr); sys.exit(1)
+PY
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    ;;
+  rm)
+    id="${1:-}"; [ -z "$id" ] && { echo "error: 缺少 id" >&2; exit 1; }
+    "$PYTHON" - "$DATA" "$id" <<'PY'
+import json, sys
+path, rid = sys.argv[1:3]
+with open(path, encoding='utf-8') as f: data = json.load(f)
+before = len(data['items'])
+data['items'] = [i for i in data['items'] if i['id'] != rid]
+if len(data['items']) == before:
+    print("error: 未找到 id " + rid, file=sys.stderr); sys.exit(1)
+with open(path, 'w', encoding='utf-8') as f:
+    json.dump(data, f, ensure_ascii=False, indent=2); f.write('\n')
+print("removed " + rid)
+PY
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    ;;
+  install)
+    "${REPO_DIR}/scripts/install-universal.sh"
+    ;;
+  sync)
+    git -C "$REPO_DIR" pull --rebase && "${REPO_DIR}/scripts/install-universal.sh"
+    ;;
+  path)
+    echo "$DATA"
+    ;;
+  *)
+    usage; exit 1;;
+esac
