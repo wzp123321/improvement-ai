@@ -16,6 +16,8 @@ usage() {
   detail refresh                   # 晋升高频项 / 归档过期项，重装扇出
   detail restore <id>              # 恢复已归档项
   detail sync                      # git pull + refresh + 重新安装扇出
+  detail publish [-m 文本]         # 提交清单改动 + pull --rebase + push + 重装扇出
+  detail status                    # 条数 / 未提交改动 / 与远端差距
   detail install                   # 仅重新扇出到各工具
   detail path                      # 打印数据源路径
 EOF
@@ -185,6 +187,38 @@ PY
     ;;
   sync)
     git -C "$REPO_DIR" pull --rebase && "$0" refresh
+    ;;
+  publish)
+    msg="detail: 更新易错清单"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -m|--message) msg="$2"; shift 2;;
+        *) echo "error: 未知参数 $1" >&2; exit 1;;
+      esac
+    done
+    git -C "$REPO_DIR" add -- \
+      shared/data/dev-checklist.json shared/data/scenes \
+      scripts/detail scripts/install-universal.sh README.md
+    if git -C "$REPO_DIR" diff --cached --quiet; then
+      echo "publish: 无本地改动"
+    else
+      git -C "$REPO_DIR" commit -m "$msg"
+    fi
+    git -C "$REPO_DIR" pull --rebase
+    git -C "$REPO_DIR" push
+    "${REPO_DIR}/scripts/install-universal.sh" >/dev/null
+    echo "publish: 已推送并重装扇出"
+    ;;
+  status)
+    "$PYTHON" - "$DATA" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8'))['items']
+from collections import Counter
+c = Counter(i['severity'] for i in d)
+print(f"清单: {len(d)} 条  P0={c['P0']} P1={c['P1']} archived={c['archived']}")
+PY
+    git -C "$REPO_DIR" status --short -- shared/data scripts/detail scripts/install-universal.sh README.md | sed 's/^/  /'
+    echo "与远端差距: $(git -C "$REPO_DIR" rev-list --left-right --count origin/main...HEAD 2>/dev/null | awk '{print "落后 "$1" / 领先 "$2}')"
     ;;
   path)
     echo "$DATA"
