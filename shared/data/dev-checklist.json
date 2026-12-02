@@ -15,6 +15,20 @@
       "source": "manual",
       "created": "2026-12-02",
       "last_hit": null
+    },
+    {
+      "id": "u-f47a688b",
+      "scene": "common",
+      "topic": "common",
+      "trigger": [
+        "干净验证条目-1796185384"
+      ],
+      "severity": "P1",
+      "rule": "干净验证条目-1796185384",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
     }
   ]
 }
