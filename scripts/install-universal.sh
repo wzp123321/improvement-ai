@@ -70,9 +70,30 @@ targets=(
 )
 for t in "${targets[@]}"; do write_block "$t"; done
 
-# WorkBuddy 用户级 MEMORY.md 自动注入到每次会话（路径含 user-id，用 glob 定位）
+# WorkBuddy MEMORY.md 注入有长度截断（用户原有「协作要点」已置顶防截断），
+# 块必须插在协作要点之后的第一个 ## 标题前，追加到末尾会被截掉。
+write_block_top() {
+  local target="$1"
+  local tmp="${TMPDIR_LOCAL}/out"
+  if [ -f "$target" ] && grep -qF "$BEGIN" "$target" 2>/dev/null; then
+    awk '
+      index($0, "BEGIN dev-checklist") { skip = 1; next }
+      index($0, "END dev-checklist")   { skip = 0; next }
+      !skip { print }
+    ' "$target" > "$tmp"
+    cat "$tmp" > "$target"
+  fi
+  awk '
+    FNR == NR { blk = blk $0 "\n"; next }
+    !done && /^## / && $0 !~ /协作要点/ { printf "%s", blk; done = 1 }
+    { print }
+  ' "$BLOCK" "$target" > "$tmp"
+  cat "$tmp" > "$target"
+  echo "inserted  ${target}"
+}
+
 shopt -s nullglob
-for m in "${HOME}"/.workbuddy/user-*/MEMORY.md; do write_block "$m"; done
+for m in "${HOME}"/.workbuddy/user-*/MEMORY.md; do write_block_top "$m"; done
 shopt -u nullglob
 
 echo
