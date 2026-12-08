@@ -1,5 +1,38 @@
 {
   "$schema": "internal",
   "description": "开发易错细节唯一数据源。CLI 与安装器均读此文件，在线维护即改此文件。",
-  "items": []
+  "items": [
+    {
+      "id": "u-ee20f1",
+      "scene": "frontend",
+      "topic": "form",
+      "trigger": [
+        "所有输入框都要考虑限制最大字符长度"
+      ],
+      "severity": "P0",
+      "rule": "所有输入框都要考虑限制最大字符长度",
+      "hits": 0,
+      "source": "manual",
+      "created": "2026-12-02",
+      "last_hit": null
+    },
+    {
+      "id": "u-637146",
+      "scene": "common",
+      "topic": "common",
+      "trigger": [
+        "测试用例",
+        "执行用例",
+        "UI自测",
+        "用例过时",
+        "预期体检"
+      ],
+      "severity": "P0",
+      "rule": "执行测试用例前先做预期体检：把用例预期里的具体文案/格式/上限/层级数拿去 grep 目标版本源码，预期与实现不一致的提前标「用例过时」并附源码行号，不进入执行按用例误判为不通过",
+      "hits": 0,
+      "source": "2026-12-07数据填报自测(5条改判均属用例过时误判)",
+      "created": "2026-12-08",
+      "last_hit": null
+    }
+  ]
 }
