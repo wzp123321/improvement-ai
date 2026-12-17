@@ -63,7 +63,7 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 3. 任务涉及具体层时，模型按触发表自己读分片 —— 写表单读 `frontend/form.md`，写接口读 `backend/api.md`，评审 PRD 读 `product/scope.md`。**不需要你指路**。
 4. 分片里每条带触发关键词和命中数，高频项排前面。
 
-清单为空时 L0 只有触发表（13 行），模型读不到任何条目；收录第一条后立刻生效。
+清单为空时 L0 只有触发表，模型读不到任何条目；收录第一条后立刻生效。
 
 只有四种情况才需要命令行：**收录新细节**、**推送/拉取**、**查状态**、**换机器重装**。
 
@@ -79,12 +79,12 @@ ts 系列原先每个技能各带一份完全相同的 `references`（同一份�
 
 | 级别 | 内容 | 何时进模型上下文 |
 |---|---|---|
-| L0 | 触发表 + P0 前 15 条（当前 0 条，13 行） | 每次会话自动注入 |
+| L0 | 触发表 + 命中数最高的 P0 条目 | 每次会话自动注入 |
 | L1 | `scenes/<scene>/_index.md` | 任务涉及该层，模型自己读 |
-| L2 | `scenes/<scene>/<topic>.md`（13 个分片骨架） | 命中触发关键词，模型自己读 |
+| L2 | `scenes/<scene>/<topic>.md` | 命中触发关键词，模型自己读 |
 | L3 | archived | 不加载，保留在 JSON |
 
-好处：清单为空时常驻只有 13 行；条目变多也不会稀释注意力——P0 取命中数最高的 15 条进 L0，其余留分片；分片按需读，空分片只有标题和提示。
+好处：清单为空时常驻只有一张触发表；条目变多也不会稀释注意力——P0 取命中数最高的一批进 L0，其余留分片；分片按需读，空分片只有标题和提示。具体条数和上限以 `improvement-ai status` 和 L0 块实际内容为准，本文档不写死计数。
 
 ### 命令行（仅收录/同步/维护时用）
 
@@ -124,7 +124,7 @@ improvement-ai install                                          # 只重装扇�
 |---|---|---|
 | frontend | form / list / interaction | 表单、列表、交互状态 |
 | backend | api / data / auth | 接口、数据模型、权限 |
-| product | scope / flow / copy | 需求口径、状态流转、文案 |
+| product | scope / flow / copy / doc | 需求口径、状态流转、文案、文档写作规范 |
 | common | common | 跨层通用 |
 
 `improvement-ai add` 不传 `--topic` 时落进 `common` 兜底。新增 topic 需要在 `install-universal.sh` 的 `specs` 列表里加一行并跑 `improvement-ai install`。
@@ -133,7 +133,7 @@ improvement-ai install                                          # 只重装扇�
 
 唯一真相源：`shared/data/dev-checklist.json`。在线维护 = GitHub 网页改此文件；本地 `improvement-ai pull` 拉取。
 
-`install-universal.sh` 从 JSON 渲染 L0 块 + 13 个分片。L0 块用锚点包裹扇出到下面 5 个入口，只替换标记区间，不碰原有内容：
+`install-universal.sh` 从 JSON 渲染 L0 块 + 各层分片。L0 块用锚点包裹扇出到下面 5 个入口，只替换标记区间，不碰原有内容：
 
 | 工具 | 入口 |
 |---|---|
@@ -147,7 +147,7 @@ improvement-ai install                                          # 只重装扇�
 
 ### 开箱验证（各工具首次用）
 
-清单初始为空，先收录一条再验证：
+收录一条真实条目后验证（仓库不预置测试条目）：
 
 ```bash
 improvement-ai add "测试：表单必填项前端后端都要校验" --scene frontend --topic form --severity P0

@@ -35,9 +35,9 @@ print('<!-- BEGIN dev-checklist (managed by improvement-ai) -->')
 print('## 开发易错清单（L0 必查）')
 print()
 if p0:
-    print(f'下列 P0 共 {len(p0)} 条，写任何功能前先过一遍；踩到就执行 `detail hit <id>`。')
+    print(f'下列 P0 共 {len(p0)} 条，写任何功能前先过一遍；踩到就执行 `improvement-ai hit <id>`。')
 else:
-    print('清单为空：遇到可复用的易错细节时用 `detail add` 收录；收录后自动生效。')
+    print('清单为空：遇到可复用的易错细节时用 `improvement-ai add` 收录；收录后自动生效。')
 print(f'按任务类型读分片：{repo}/shared/data/scenes/ （见下方触发表）。')
 print()
 for i in p0:
@@ -46,7 +46,7 @@ print()
 print('### 按需加载（L1/L2）')
 print('- 前端表单/输入 → frontend/form.md；列表/分页 → frontend/list.md；防抖/loading → frontend/interaction.md')
 print('- 后端接口/入参 → backend/api.md；枚举/字段/时间 → backend/data.md；权限 → backend/auth.md')
-print('- 产品设计：需求口径 → product/scope.md；流程 → product/flow.md；文案 → product/copy.md')
+print('- 产品设计：需求口径 → product/scope.md；流程 → product/flow.md；文案 → product/copy.md；文档写作 → product/doc.md')
 print('- 任何任务 → common.md；完整数据 → shared/data/dev-checklist.json')
 print('<!-- END dev-checklist -->')
 PY
@@ -60,6 +60,7 @@ specs = [
     ('backend', 'data', 'backend/data.md'), ('backend', 'auth', 'backend/auth.md'),
     ('product', '_index', 'product/_index.md'), ('product', 'scope', 'product/scope.md'),
     ('product', 'flow', 'product/flow.md'), ('product', 'copy', 'product/copy.md'),
+    ('product', 'doc', 'product/doc.md'),
     ('common', 'common', 'common.md'),
 ]
 for s, t, p in specs:
@@ -90,7 +91,7 @@ else:
     title = f"# L2 · {scene}/{topic}"
     tip = "按触发关键词命中本分片时读；未命中不必读。"
 print(title); print(); print(tip); print()
-print("> 本文件由 `detail install` 从 JSON 渲染，勿手改。")
+print("> 本文件由 `improvement-ai install` 从 JSON 渲染，勿手改。")
 print()
 for sev in ('P0', 'P1'):
     group = [i for i in items if i['severity'] == sev]
@@ -182,4 +183,4 @@ rm -f "${HOME}/bin/detail"
 echo "created   ${WRAPPER}  (全局命令 improvement-ai)"
 
 echo
-echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；全局命令 detail 已就位。"
+echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；全局命令 improvement-ai 已就位。"

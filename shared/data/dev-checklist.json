@@ -33,6 +33,76 @@
       "source": "2026-12-07数据填报自测(5条改判均属用例过时误判)",
       "created": "2026-12-08",
       "last_hit": null
+    },
+    {
+      "id": "u-dae702",
+      "scene": "product",
+      "topic": "doc",
+      "trigger": [
+        "写文档",
+        "设计文档",
+        "修订记录",
+        "更新日志",
+        "版本变更"
+      ],
+      "severity": "P0",
+      "rule": "技术/设计文档只写当前结论快照，不设版本变更/修订记录/更新日志小节，旧结论直接删除不留痕",
+      "hits": 0,
+      "source": "用户长期规范",
+      "created": "2026-12-17",
+      "last_hit": null
+    },
+    {
+      "id": "u-19e11b",
+      "scene": "product",
+      "topic": "doc",
+      "trigger": [
+        "版本号",
+        "文件头版本",
+        "版本演进",
+        "V1"
+      ],
+      "severity": "P0",
+      "rule": "技术/设计文档一律不写版本号：不写文件头版本，不写正文里的版本演进过程",
+      "hits": 0,
+      "source": "用户长期规范",
+      "created": "2026-12-17",
+      "last_hit": null
+    },
+    {
+      "id": "u-f992ae",
+      "scene": "product",
+      "topic": "scope",
+      "trigger": [
+        "需求依据",
+        "原型参考",
+        "maxLength",
+        "反推需求",
+        "不设上限"
+      ],
+      "severity": "P0",
+      "rule": "需求依据只用需求原文；原型 maxLength 与源码常量不作需求条款，需求未规定的长度/条数/层级/分页参数写不设上限或标设计拟稿",
+      "hits": 0,
+      "source": "用户长期规范",
+      "created": "2026-12-17",
+      "last_hit": null
+    },
+    {
+      "id": "u-eeb74c",
+      "scene": "product",
+      "topic": "copy",
+      "trigger": [
+        "热评",
+        "标题",
+        "30字符",
+        "头条"
+      ],
+      "severity": "P0",
+      "rule": "社会热评类文章标题不超过30字符，含数字与标点，写前先数字数，超出砍尾巴不靠差不多",
+      "hits": 0,
+      "source": "用户2026-12-01要求",
+      "created": "2026-12-17",
+      "last_hit": null
     }
   ]
 }

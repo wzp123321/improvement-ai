@@ -184,6 +184,7 @@ PY
     [ "$has" -eq 0 ] && { echo "error: 至少提供一个修改项" >&2; exit 1; }
     "$PYTHON" - "$DATA" "$id" "$rule" "$scene" "$topic" "$severity" "$source" "$trigger_arg" "$SCENES_DIR" <<'PY'
 import json, os, re, sys
+from datetime import date
 path, rid, rule, scene, topic, severity, source, trigger_arg, scenes_dir = sys.argv[1:10]
 
 def validate(scene, topic):
@@ -234,7 +235,15 @@ new_severity = severity or target["severity"]
 validate(new_scene, new_topic)
 if new_severity not in ("P0", "P1", "archived"):
     sys.exit(f"error: 非法 severity '{new_severity}'")
+old_severity = target["severity"]
 target.update({"rule": new_rule, "scene": new_scene, "topic": new_topic, "severity": new_severity})
+# 归档必须写全元数据，否则 restore / hit 复活拿不到 prev_severity，级别掉回默认 P1
+if new_severity == "archived" and old_severity != "archived":
+    target["prev_severity"] = old_severity
+    target["archived_at"] = date.today().isoformat()
+elif new_severity != "archived":
+    target.pop("prev_severity", None)
+    target.pop("archived_at", None)
 if source:
     target["source"] = source
 if trigger_arg:
@@ -259,10 +268,14 @@ PY
         *) echo "error: 未知参数 $1" >&2; exit 1;;
       esac
     done
-    "$PYTHON" - "$DATA" "$scene" "$top" "$archived" <<'PY'
-import json, sys
-path, scene = sys.argv[1], sys.argv[2]
-top, archived = sys.argv[3] == '1', sys.argv[4] == '1'
+    "$PYTHON" - "$DATA" "$SCENES_DIR" "$scene" "$top" "$archived" <<'PY'
+import json, os, sys
+path, scenes_dir, scene = sys.argv[1], sys.argv[2], sys.argv[3]
+top, archived = sys.argv[4] == '1', sys.argv[5] == '1'
+if scene:
+    valid = ['common'] + sorted(d for d in os.listdir(scenes_dir) if os.path.isdir(os.path.join(scenes_dir, d)))
+    if scene not in valid:
+        sys.exit(f"error: 非法 scene '{scene}'，可选: {', '.join(valid)}")
 with open(path, encoding='utf-8') as f: items = json.load(f)['items']
 items = [i for i in items if (i['severity'] == 'archived') == archived]
 if scene: items = [i for i in items if i['scene'] == scene]
@@ -333,6 +346,9 @@ for it in data['items']:
     if it['severity'] == 'P1' and hits >= PROMOTE_AT:
         it['severity'] = 'P0'
         changed.append(f"promote {it['id']} -> P0 (hits={hits})")
+        continue
+    # P0 是主动标记「必查」的预防性规则：遵守时不会产生 hit，按命中衰减会误归档
+    if it['severity'] == 'P0':
         continue
     last = it.get('last_hit')
     created = it.get('created')

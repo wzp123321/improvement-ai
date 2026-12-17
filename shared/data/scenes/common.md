@@ -2,7 +2,7 @@
 
 任何写码任务都适用。
 
-> 本文件由 `detail install` 从 JSON 渲染，勿手改。
+> 本文件由 `improvement-ai install` 从 JSON 渲染，勿手改。
 
 ## P0
 
