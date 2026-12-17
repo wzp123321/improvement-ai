@@ -180,7 +180,31 @@ EOF
 chmod +x "$WRAPPER"
 # 清理旧别名，保证命令行只有 improvement-ai
 rm -f "${HOME}/bin/detail"
-echo "created   ${WRAPPER}  (全局命令 improvement-ai)"
+echo "created   ${WRAPPER}  (bash 全局命令 improvement-ai)"
+
+# ---- PowerShell / cmd 入口：improvement-ai.cmd ----
+# bash 脚本不能被 PowerShell/cmd 直接执行；生成 .cmd 借 Git Bash 运行。
+# 关键：先设 MSYSTEM=MINGW64 + 把 MinGW usr/bin 前置进 PATH，脚本里的
+# #!/usr/bin/env bash、dirname、python 才能解析。路径全部动态探测，
+# 换机或 WorkBuddy/PortableGit 升级后跑一次 install 即自愈。
+if command -v cygpath >/dev/null 2>&1; then
+  BASH_WIN="$(cygpath -w "$(command -v bash)")"
+  MINGW_BIN="$(cygpath -w /usr/bin)"
+  WRAPPER_MIX="$(cygpath -m "$WRAPPER")"
+  PYTHON_WIN="$(cygpath -m "$(command -v python)")"
+  CMD_WRAPPER="${HOME}/bin/improvement-ai.cmd"
+  cat > "$CMD_WRAPPER" <<EOF
+@echo off
+setlocal
+set "MSYSTEM=MINGW64"
+set "PATH=${MINGW_BIN};%PATH%"
+set "PYTHON=${PYTHON_WIN}"
+"${BASH_WIN}" "${WRAPPER_MIX}" %*
+endlocal
+EOF
+  echo "created   ${CMD_WRAPPER}  (PowerShell/cmd 命令 improvement-ai)"
+fi
 
 echo
-echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；全局命令 improvement-ai 已就位。"
+echo "完成：L0 已同步到 5 个全局入口；L1/L2 分片在 ${SCENES}；bash 命令 improvement-ai 与 PowerShell 命令 improvement-ai.cmd 均已就位。"
+echo "首次配置 PowerShell：把 ${HOME}/bin 加入用户 PATH（install 不自动改系统 PATH）。"
