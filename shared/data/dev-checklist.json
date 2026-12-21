@@ -121,6 +121,164 @@
       "source": "用户2026-12-18要求",
       "created": "2026-12-18",
       "last_hit": null
+    },
+    {
+      "id": "u-27c111",
+      "scene": "frontend",
+      "topic": "list",
+      "trigger": [
+        "列表查询加请求序号防竞态：切换目录",
+        "筛选",
+        "搜索等会重发查询时每次请求递增序号",
+        "响应回来序号不一致直接丢弃",
+        "参数非法重置或清空结果时也递增序号作废在途请求"
+      ],
+      "severity": "P0",
+      "rule": "列表查询加请求序号防竞态：切换目录、筛选、搜索等会重发查询时每次请求递增序号，响应回来序号不一致直接丢弃；参数非法重置或清空结果时也递增序号作废在途请求",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-300366",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "弹窗打开异步加载选项要先清旧数据并加请求序号：防快速关闭重开时旧响应覆盖新数据",
+        "失败要提示并保持空态"
+      ],
+      "severity": "P1",
+      "rule": "弹窗打开异步加载选项要先清旧数据并加请求序号：防快速关闭重开时旧响应覆盖新数据，失败要提示并保持空态",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-48cd1c",
+      "scene": "frontend",
+      "topic": "list",
+      "trigger": [
+        "列表查询失败要清空列表与总数：接口",
+        "errcode",
+        "或异常时清空列表和总数",
+        "不保留上一个查询条件的数据"
+      ],
+      "severity": "P0",
+      "rule": "列表查询失败要清空列表与总数：接口 errcode 非 0 或异常时清空列表和总数，不保留上一个查询条件的数据",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-de5ae6",
+      "scene": "frontend",
+      "topic": "list",
+      "trigger": [
+        "查询条件变化要重置分页：目录下钻",
+        "面包屑",
+        "筛选",
+        "类型切换时分页重置为第1页",
+        "条数回默认值"
+      ],
+      "severity": "P0",
+      "rule": "查询条件变化要重置分页：目录下钻、面包屑、筛选/类型切换时分页重置为第1页、条数回默认值；新增/另存成功回第1页；删除当前页最后一条且非首页时页码回退1页",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-4d9410",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "异步写操作防重入：保存",
+        "提交",
+        "启停",
+        "删除等入口先判断loading并立即置位",
+        "置位要早于第一个await和二次确认框"
+      ],
+      "severity": "P0",
+      "rule": "异步写操作防重入：保存、提交、启停、删除等入口先判断loading并立即置位，置位要早于第一个await和二次确认框；用try/finally复位，避免双击重复提交",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-fdea38",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "业务失败必须提示用户：errcode",
+        "失败分支不能只打日志就",
+        "return",
+        "要提示错误",
+        "请求异常已由拦截器提示的不重复弹"
+      ],
+      "severity": "P0",
+      "rule": "业务失败必须提示用户：errcode 非 0 失败分支不能只打日志就 return，要提示错误；请求异常已由拦截器提示的不重复弹；页面加载异常要设错误态，不能留着空表格和可点的保存/发布按钮",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-3403f2",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "弹窗",
+        "抽屉",
+        "open",
+        "要重置子弹框状态：destroy-on-close",
+        "只销毁弹框内容"
+      ],
+      "severity": "P1",
+      "rule": "弹窗/抽屉 open 要重置子弹框状态：destroy-on-close 只销毁弹框内容，父组件里子弹框的 visible、子记录 id 等状态要在 open() 里显式重置，避免重新打开沿用上次状态",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-dfd737",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "分页或筛选变化优先用组件事件驱动而非watch：监听分页组件",
+        "size-change",
+        "current-change",
+        "事件发起查询",
+        "不watch分页v-model值"
+      ],
+      "severity": "P1",
+      "rule": "分页或筛选变化优先用组件事件驱动而非watch：监听分页组件 size-change/current-change 事件发起查询，不watch分页v-model值；同时做相同参数去重，避免size变更连带page变更发两次请求",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
+    },
+    {
+      "id": "u-d4ee18",
+      "scene": "frontend",
+      "topic": "interaction",
+      "trigger": [
+        "程序化写入要静默：组件内部回写数据",
+        "错误标红等写入会反向触发值变化事件",
+        "需用共享静默标志包住（计数支持嵌套",
+        "finally复位）",
+        "避免把内部写入当用户输入造成重入或重复上报"
+      ],
+      "severity": "P1",
+      "rule": "程序化写入要静默：组件内部回写数据、错误标红等写入会反向触发值变化事件，需用共享静默标志包住（计数支持嵌套，finally复位），避免把内部写入当用户输入造成重入或重复上报",
+      "hits": 0,
+      "source": "2026-12-21 数据填报前端review",
+      "created": "2026-12-21",
+      "last_hit": null
     }
   ]
 }
