@@ -1,13 +1,12 @@
 ---
 name: openspec-sync-specs
 description: Sync delta specs from an OpenSpec change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change. Also use when the user says "openspec sync" or "opsx sync".
+whenToUse: "用户要同步/对齐主 spec 与 change，或说 'openspec sync' 时。"
 user-invocable: true
-agent_created: true
-when-to-use: "用户要同步/对齐主 spec 与 change，或说 'openspec sync' 时。"
-license: MIT
-compatibility: Requires openspec CLI (globally installed v1.14.1).
+metadata:
+  agent_created: true
 ---
-> **WorkBuddy 适配**：本技能对应 OpenSpec 的 sync-specs（同步规范）工作流。所有操作通过全局 `openspec` CLI 执行（已安装 v1.14.1）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在 WorkBuddy 中对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
+> **平台适配**：本技能对应 OpenSpec 的 sync-specs（同步规范） 工作流。所有操作通过全局 `openspec` CLI 执行（需要 v1.14.1 及以上）。技能加载方式按平台不同：WorkBuddy 中按描述匹配后加载、用户可用 `/openspec-sync-specs` 调用；DeepSeek Harness 中由 `skill` 工具按名加载、用户可用 `/openspec-sync-specs` 调用，技能目录为 `~/.dsh/skills/<name>/SKILL.md`（或项目级 `.dsh/skills/`、`.agents/skills/`）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在对应平台上对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
 
 Sync delta specs from a change to main specs.
 

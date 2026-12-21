@@ -1,6 +1,6 @@
 # improvement-ai
 
-WorkBuddy 个人技能配置，用于跨机器迁移。换机器后 clone + 跑一次 `install.sh` 即可恢复。
+多平台个人技能配置（WorkBuddy / DeepSeek Harness / Claude Code / CodeBuddy / Trae），用于跨机器迁移。换机器后 clone + 跑一次 `install.sh` 即可恢复。
 
 ## SYNERGOI
 
@@ -15,7 +15,7 @@ WorkBuddy 个人技能配置，用于跨机器迁移。换机器后 clone + 跑�
 | SYNERGOI 开发流水线（OpenSpec 主导 + SDD 接力） | `openspec-explore` / `openspec-propose` | 需求澄清与规划，产出 proposal / spec delta / design / tasks |
 | | `openspec-apply-change` / `openspec-archive-change` | 实施与归档（接力模式下实施交 SDD，archive 收尾） |
 | | `openspec-update-change` / `openspec-sync-specs` | 变更更新与 spec 同步 |
-| | `sdd-orchestrator` | 接力执行：详设 → 波次并行 → 交叉评审 → 集成审计 → 提交 |
+| | `sdd-orchestrator` | 接力执行：详设 → 波次并行 → 交叉评审 → 集成审计 → 提交；支持轻量接力（≤3 路 + 任务包锚点化 + 即时回写，质量门不变） |
 | | `ts-overview` | 阶段一：PRD → 后端概设 + 前端概设 + UI 原型 |
 | | `ts-design` | 阶段二：概设 → 详细设计 DDD |
 | | `ts-design-review` | 设计评审门禁，出 Critical 清单 |
@@ -173,10 +173,24 @@ WorkBuddy 的块插在 MEMORY.md 顶部「协作要点」之后（第 15 行）�
 
 ```bash
 git clone git@github.com:wzp123321/improvement-ai.git
-cd improvement-ai && ./install.sh && ./scripts/install-universal.sh
+cd improvement-ai && ./install.sh --target all && ./scripts/install-universal.sh
 ```
 
-`install.sh` 对每个技能：先复制到 `~/.workbuddy/skills/`（同名目录备份到 `~/.workbuddy/skills-backup-<时间戳>/`），再把 `shared/references/` 注入进去，技能自有同名文件优先、不覆盖。
+`install.sh` 用法：
+
+```bash
+bash install.sh                    # 默认 --target workbuddy，部署到 ~/.workbuddy/skills/
+bash install.sh --target dsh       # DeepSeek Harness：~/.dsh/skills/
+bash install.sh --target claude    # Claude Code：~/.claude/skills/
+bash install.sh --target codebuddy # CodeBuddy：~/.codebuddy/skills/
+bash install.sh --target trae      # Trae 国内版：~/.trae-cn/skills/
+bash install.sh --target trae-intl # Trae 海外版：~/.trae/skills/
+bash install.sh --target all       # 以上全部
+```
+
+Trae 国内版读 `~/.trae-cn/skills/`，海外版读 `~/.trae/skills/`；`--target trae` 默认安装到国内版（本机在用），海外版用 `trae-intl`。
+
+`install.sh` 对每个技能：先把目标目录里的同名技能备份到 `<skills 目录>-backup-<时间戳>/`（目录被占用时降级为文件级覆盖），再复制 `skills/<name>/`，然后把 `shared/references/` 注入进去（技能自有同名文件优先、不覆盖）。全程走明文通道写出并逐文件复验；部署后各客户端重启或新开会话才会索引新技能。
 
 OpenSpec 系列依赖全局 CLI（`openspec`，v1.14.1）；未安装时技能会在 project check 处停下并提示，不会自动初始化。
 
@@ -187,10 +201,9 @@ OpenSpec 系列依赖全局 CLI（`openspec`，v1.14.1）；未安装时技能�
 | 新需求，未指定流程 | `openspec-explore` → `openspec-propose`（规划），确认后说「执行」→ `sdd-orchestrator` 接力 |
 | 用户明说「跑编排 / 按 SDD 走」 | `sdd-orchestrator` 全流程 |
 | OpenSpec 产物已确认，说「执行 / 开始实现」 | SDD 接力模式（从详设起，跳过需求澄清） |
+| OpenSpec 产物已确认，说「轻量接力 / 轻量执行」 | 轻量接力（同接力模式起点；单波 ≤3 路、任务包带读取锚点、每路完成即时回写 tasks 与 `.sdd/STATUS.md`；集成审计 / 构建门 / 运行时实测 / 卡点④ 不降级） |
 
-接力边界：OpenSpec 的 `design.md` 只读作上游契约；`tasks.md` 由 OpenSpec 独占，SDD 只出 `waves.md` 标波次；进度唯一真源是 `openspec status --change <name> --json`，不写 `.sdd/state.json`。
-
-部署后**重启 WorkBuddy** 才会索引新技能。
+接力边界：OpenSpec 的 `design.md` 只读作上游契约；`tasks.md` 由 OpenSpec 独占，SDD 只出 `waves.md` 标波次；进度唯一真源是 `openspec status --change <name> --json`，不写 `.sdd/state.json`；轻量接力的 `.sdd/STATUS.md` 只是派生摘要缓存，冲突时以真源为准。
 
 注意：仓库里的 `skills/` 不能直接当技能用 —— `references` 是部署时补齐的。
 

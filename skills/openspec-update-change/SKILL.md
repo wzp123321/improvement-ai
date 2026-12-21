@@ -1,13 +1,12 @@
 ---
 name: openspec-update-change
 description: Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. Use when the user wants to revise a change's plan, fold new decisions into it, or reconcile its artifacts after an edit. Also use when the user says "openspec update change" or "opsx update". If the user means the openspec update CLI command, which refreshes generated files, run that command instead. Never edits code.
+whenToUse: "用户要更新/补充一个进行中的 change 产物，或说 'openspec update' 时。"
 user-invocable: true
-agent_created: true
-when-to-use: "用户要更新/补充一个进行中的 change 产物，或说 'openspec update' 时。"
-license: MIT
-compatibility: Requires openspec CLI (globally installed v1.14.1).
+metadata:
+  agent_created: true
 ---
-> **WorkBuddy 适配**：本技能对应 OpenSpec 的 update（更新变更）工作流。所有操作通过全局 `openspec` CLI 执行（已安装 v1.14.1）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在 WorkBuddy 中对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
+> **平台适配**：本技能对应 OpenSpec 的 update（更新变更） 工作流。所有操作通过全局 `openspec` CLI 执行（需要 v1.14.1 及以上）。技能加载方式按平台不同：WorkBuddy 中按描述匹配后加载、用户可用 `/openspec-update-change` 调用；DeepSeek Harness 中由 `skill` 工具按名加载、用户可用 `/openspec-update-change` 调用，技能目录为 `~/.dsh/skills/<name>/SKILL.md`（或项目级 `.dsh/skills/`、`.agents/skills/`）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在对应平台上对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
 
 Revise a change's existing planning artifacts and keep them coherent. Never edit code.
 

@@ -1,13 +1,12 @@
 ---
 name: openspec-apply-change
 description: Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks. Also use when the user says "openspec apply", "opsx apply", or "openspec implement".
+whenToUse: "用户要基于已确认的 change 落地实现代码，或说 'openspec apply' 时。"
 user-invocable: true
-agent_created: true
-when-to-use: "用户要基于已确认的 change 落地实现代码，或说 'openspec apply' 时。"
-license: MIT
-compatibility: Requires openspec CLI (globally installed v1.14.1).
+metadata:
+  agent_created: true
 ---
-> **WorkBuddy 适配**：本技能对应 OpenSpec 的 apply（落地实现）工作流。所有操作通过全局 `openspec` CLI 执行（已安装 v1.14.1）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在 WorkBuddy 中对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
+> **平台适配**：本技能对应 OpenSpec 的 apply（落地实现） 工作流。所有操作通过全局 `openspec` CLI 执行（需要 v1.14.1 及以上）。技能加载方式按平台不同：WorkBuddy 中按描述匹配后加载、用户可用 `/openspec-apply-change` 调用；DeepSeek Harness 中由 `skill` 工具按名加载、用户可用 `/openspec-apply-change` 调用，技能目录为 `~/.dsh/skills/<name>/SKILL.md`（或项目级 `.dsh/skills/`、`.agents/skills/`）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在对应平台上对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
 
 Implement tasks from an OpenSpec change.
 
@@ -24,9 +23,9 @@ Otherwise, with no root, what happens next depends on how this workflow was reac
 
 In both branches, never create the root as a side effect: do not run `openspec init` until the user asks for it, do not hand-create `openspec/` files, and do not let a command create it.
 
-**SYNERGOI 接力闸门（硬门，先判再走）**：若本项目存在 `sdd-orchestrator` skill（扫描 `{workspace}/.workbuddy/skills/` 与 `~/.workbuddy/skills/`），且用户**没有**明确说「不用 SDD / 直接 apply / 跳过编排」，则**停止本流程**，不执行下面的任何步骤，提示：
+**SYNERGOI 接力闸门（硬门，先判再走）**：若本项目存在 `sdd-orchestrator` skill（扫描工作区与用户目录下的 `.workbuddy/skills/`、`.dsh/skills/`、`.claude/skills/`、`.codebuddy/skills/`、`.trae-cn/skills/`、`.trae/skills/`、`.agents/skills/`），且用户**没有**明确说「不用 SDD / 直接 apply / 跳过编排」，则**停止本流程**，不执行下面的任何步骤，提示：
 
-> 检测到本项目启用 `sdd-orchestrator`。直接 apply 会绕过交叉评审、集成审计、运行时实测门。请说「执行」进入 SYNERGOI 接力（详设 → 波次并行 → 评审 → 审计 → 提交）；确认要走原生 apply 请说「不用 SDD，直接 apply」。
+> 检测到本项目启用 `sdd-orchestrator`。直接 apply 会绕过交叉评审、集成审计、运行时实测门。请说「执行」进入 SYNERGOI 接力（详设 → 波次并行 → 评审 → 审计 → 提交），或说「轻量接力」进入压缩波次（≤3 路 + 任务包锚点化 + 即时回写，质量门不变）；确认要走原生 apply 请说「不用 SDD，直接 apply」。
 
 仅当收到绕开声明后继续执行。本门仅拦误用：正常 SYNERGOI 接力路径不经本 skill，零额外动作。
 

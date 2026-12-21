@@ -1,13 +1,12 @@
 ---
 name: openspec-explore
 description: Enter OpenSpec explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirements in a project that uses OpenSpec. Use when the user wants to think through something before or during an OpenSpec change. Also use when the user says "openspec explore" or "opsx explore".
+whenToUse: "用户想先探索/讨论需求、理清思路再动手，或说 'openspec explore' / 'explore 模式' 时。"
 user-invocable: true
-agent_created: true
-when-to-use: "用户想先探索/讨论需求、理清思路再动手，或说 'openspec explore' / 'explore 模式' 时。"
-license: MIT
-compatibility: Requires openspec CLI (globally installed v1.14.1).
+metadata:
+  agent_created: true
 ---
-> **WorkBuddy 适配**：本技能对应 OpenSpec 的 explore（探索模式）工作流。所有操作通过全局 `openspec` CLI 执行（已安装 v1.14.1）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在 WorkBuddy 中对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
+> **平台适配**：本技能对应 OpenSpec 的 explore（探索模式） 工作流。所有操作通过全局 `openspec` CLI 执行（需要 v1.14.1 及以上）。技能加载方式按平台不同：WorkBuddy 中按描述匹配后加载、用户可用 `/openspec-explore` 调用；DeepSeek Harness 中由 `skill` 工具按名加载、用户可用 `/openspec-explore` 调用，技能目录为 `~/.dsh/skills/<name>/SKILL.md`（或项目级 `.dsh/skills/`、`.agents/skills/`）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在对应平台上对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
 
 Enter explore mode. Think deeply. Visualize freely. Follow the conversation wherever it goes.
 

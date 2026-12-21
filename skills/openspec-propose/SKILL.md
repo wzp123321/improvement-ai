@@ -1,13 +1,12 @@
 ---
 name: openspec-propose
 description: Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, and tasks ready for implementation. Also use when the user says "openspec propose" or "opsx propose".
+whenToUse: "用户要把讨论转化为一次 OpenSpec change（提案），或说 'openspec propose' 时。"
 user-invocable: true
-agent_created: true
-when-to-use: "用户要把讨论转化为一次 OpenSpec change（提案），或说 'openspec propose' 时。"
-license: MIT
-compatibility: Requires openspec CLI (globally installed v1.14.1).
+metadata:
+  agent_created: true
 ---
-> **WorkBuddy 适配**：本技能对应 OpenSpec 的 propose（提案）工作流。所有操作通过全局 `openspec` CLI 执行（已安装 v1.14.1）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在 WorkBuddy 中对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
+> **平台适配**：本技能对应 OpenSpec 的 propose（提案） 工作流。所有操作通过全局 `openspec` CLI 执行（需要 v1.14.1 及以上）。技能加载方式按平台不同：WorkBuddy 中按描述匹配后加载、用户可用 `/openspec-propose` 调用；DeepSeek Harness 中由 `skill` 工具按名加载、用户可用 `/openspec-propose` 调用，技能目录为 `~/.dsh/skills/<name>/SKILL.md`（或项目级 `.dsh/skills/`、`.agents/skills/`）。文中出现的 `/openspec-*` 或 `/opsx-*` 斜杠命令，在对应平台上对应同名技能（openspec-explore / openspec-propose / openspec-apply-change / openspec-archive-change / openspec-update-change / openspec-sync-specs）；必要时改用全局 `openspec` 子命令（如 `openspec new change`、`openspec list`、`openspec archive`）。
 
 Propose a new change - create the change and generate all artifacts in one step.
 
@@ -172,6 +171,6 @@ After completing all artifacts, summarize:
 - If a change with that name already exists, ask if user wants to continue it or create a new one
 - Verify each artifact file exists after writing before proceeding to next
 
-**WorkBuddy 交接提示（产物确认后）**：向用户呈现产物并等待确认时，末尾加一句：「规划产物已就绪。确认后如需执行，说『执行』即交 `sdd-orchestrator` 进入 SYNERGOI 接力（详设 → 波次并行 → 交叉评审 → 集成审计 → 提交）；不自动切换，等你明确指令。」
+**交接提示（产物确认后）**：向用户呈现产物并等待确认时，末尾加一句：「规划产物已就绪。确认后如需执行，说『执行』即交 `sdd-orchestrator` 进入 SYNERGOI 接力（详设 → 波次并行 → 交叉评审 → 集成审计 → 提交）；想少开 agent、少读文档可说『轻量接力』走压缩波次（≤3 路 + 即时回写，质量门不变）；不自动切换，等你明确指令。」
 
 **接力边界**：propose 只负责规划，产物冻结后不再改；SYNERGOI 接力阶段产出 `waves.md`（引用本 change 的 tasks 编号标波次）与详设（引用本 `design.md`，只读不推翻），进度仍以 `openspec status --change <name> --json` 为唯一真源。
