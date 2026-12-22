@@ -34,7 +34,7 @@ metadata:
 
 | # | 铁律 | 理由 |
 |---|---|---|
-| 1 | **编排者不读代码、不写代码、不跑测试** | 只做分档、派活、收产物、判卡点。编排者一旦开始读文件，context 会被文件读操作和 diff 塞满，丧失对全局流程的掌控力（Roo Code Orchestrator 明确禁止 orchestrator 读写文件，原因就是防 context poisoning） |
+| 1 | **编排者不写产品代码、不做实现；只做有界核查** | 只做分档、派活、收产物、判卡点。允许的有界动作：Grep / 读锚点、抽查关键产物、运行构建与测试等**验证命令并以退出码为准**（§5-3）；禁止写产品代码、替子智能体实现、大面积读 diff。理由不变：一旦被文件读操作和 diff 塞满，就丧失对全局流程的掌控力（Roo Code Orchestrator 禁止 orchestrator 读写文件，就是防 context poisoning） |
 | 2 | **子任务一律 fresh context** | 每个子智能体独立上下文，向下只给初始指令，向上只回收 summary（≤30 行） |
 | 3 | **产物在磁盘，不在对话里** | 规格、设计、任务、评审结果全部落文件，靠路径交接。子智能体看不到主对话，这是唯一可靠的交接方式 |
 | 4 | **卡点必须人工确认** | 不得代替用户拍板，不得越过卡点，不得因为「看起来没问题」就自行放行 |
@@ -88,9 +88,9 @@ metadata:
 ### 2.2 可用能力（skill 清单）
 
 ```
-{workspace}/.workbuddy/skills/    用户级与项目级自定义 skill
-{workspace}/ai-knowledge/skill/   本仓库内置 skill（energy-vpp-service 的用法）
-~/.workbuddy/skills/              用户级全局 skill
+项目级：{workspace}/.workbuddy/skills/、{workspace}/.dsh/skills/、{workspace}/.agents/skills/（存在者）
+用户级：~/.workbuddy/skills/、~/.dsh/skills/、~/.claude/skills/（按当前平台，见 references/platform-adapters.md）
+内置：  {workspace}/ai-knowledge/skill/（若有）
 ```
 
 **只记录名字与职责，不读全文。** 分类登记为：后端规范 / 前端流程 / 文档规范 / 契约同步 / 提交规范 / 编码规范 / 测试规范。
@@ -101,8 +101,9 @@ metadata:
 .workbuddy/memory/MEMORY.md        长期项目约定
 .workbuddy/memory/YYYY-MM-DD.md    最近 3 天的日志
 ```
+（项目未使用这套记忆约定就跳过，不强行建文件。）
 
-跨项目同类经验用 `conversation_search` 检索。
+跨项目同类经验：本项目记忆与日志优先；平台有会话搜索工具（如 `conversation_search`）再用，没有（如 DSH）就跳过，不要假设它存在。
 
 ### 2.4 文档产物路径
 
@@ -116,6 +117,10 @@ doc-repo/design/{版本}/       设计文档（目录/文件名/章节骨架以�
 ### 2.5 版本号
 
 产物目录含版本号，**版本号不得编造**：入口文档自带则提取并报确认；没有则用 AskUserQuestion 问一次，问到后全程复用。
+
+### 2.6 环境与命名基线（首次进入项目时做一次；接力模式同样要做）
+
+确认**实际**事实并写进 `questions.md`（已记录的直接引用，不重复问）：JDK / Maven / Node / pnpm / 数据库版本、端口占用、可用浏览器 / 测试工具、最终模块目录名。涉及 DDL 时以实际数据库版本为准写迁移（如 MySQL 5.7 不能用 8 专属排序规则）；目录 / 工程重命名在设计、派活前定稿，别在交付前改名触发全量回归。
 
 ---
 
@@ -223,12 +228,15 @@ doc-repo/design/{版本}/       设计文档（目录/文件名/章节骨架以�
 
    **字段类型契约核对（必做子项）**：审计除路径/端点外，必须**逐字段比对** 前端 `types/index.ts` + `api/*.ts` 的**发参/收参 JSON 标量类型** 与 后端 DTO / 实体 的 Java 字段类型。凡出现 `Boolean↔Integer`、`number↔String`、`String↔number` 等 JSON 标量不匹配，或 必填/null 语义冲突，一律记 🔴 阻断。重点核查 TINYINT(1/0) 开关量、金额、日期等易分叉字段；发现系统性分叉写入 `.sdd/known-patterns.md`（KP 类）供跨波回归。
 2. **跨波回归**：把各波评审发现的系统性 pattern（如「路径偏离契约」「javax 命名空间未迁 jakarta」）汇总进 `.sdd/known-patterns.md`，集成审计与返工时强制全波扫描同类问题，避免同 bug 在相邻波重复出现。
-3. **真实构建门（硬门）**：强制真实执行 `mvn compile` / `npm run build` / typecheck，并以**退出码为准**，**不得仅凭子代理 summary 判定"通过"**。环境无 JDK / Maven / Node 时，编排者必须把它标记为 **blocking handoff**——写进 `state.pending_confirmations` + 向用户明确"本环境无法编译，需你本地验证"，**不得静默跳过说"通过"**。
+3. **真实构建门（硬门）**：由编排者（或用户明确指定的验证者）真实执行 `mvn compile` / `npm run build` / typecheck，并以**退出码为准**，**不得仅凭子代理 summary 判定"通过"**。环境无 JDK / Maven / Node 时，编排者必须把它标记为 **blocking handoff**——写进 `state.pending_confirmations` + 向用户明确"本环境无法编译，需你本地验证"，**不得静默跳过说"通过"**。
    **运行时实测门（硬门，交互/布局类改动）**：涉及滚动、布局、拖拽、弹层、异步渲染、媒体播放等**浏览器运行时行为**的改动，静态门全绿（build / lint / validate / Grep 存在性）**不构成通过**——必须派只读子代理在真实浏览器实测取证（页面状态 + 数值 + 截图），以实测结果为准。理由（实测教训）：某次重档 change 三轮 build/lint/validate 全绿，但滚动恢复因「滚动容器靠静态推断当成 window，实为 div.home」+「返回时 DOM 未渲染，写入被 clamp 归零」完全失效，返工三次才修好，静态检查一条都没抓到。**派活契约里凡涉及运行时事实（滚动容器、字段是否为真实 query、DOM 渲染时机、存储 key 归属），必须先浏览器实测确认或标「待确认」，禁止靠读 CSS / 类型定义静态推断**（KP-02 靠猜会复现）。实测派活须写明：容器/字段的探测方法、断言阈值、异步列表等行渲染 >0 再断言、返回后留 300-600ms 校正窗口。
 4. **自测**：需求条目 → 设计章节 → 任务 → 单测，**四列追溯矩阵**，缺哪条一眼可见
 5. **文档同步（spec↔code 一致性前移）**：每个卡点③/④ 带一条"契约 vs 实现"漂移检查，漂移**当时就回写**文档（以代码现状为准），不积压到收尾。Stage 5 收尾再做一次整体同步。
 6. **记忆回写**：把本次技术决策与踩坑（含 known-patterns 新增项）写进项目日志
 7. **卡点④ 提交门**
+8. **收尾清账（交付闭环）**：汇总卡点④ 变更清单时，同时跑 `openspec status --change <name> --json` 和 `openspec list --specs`，把收尾状态写进卡点④ 提示：
+   - tasks 已完成但 change 未归档，或 `openspec/specs` 仍为空 → 提示用户走 `openspec-archive-change`（或先 `openspec-sync-specs`）；「已完成未归档」不算交付终点。
+   - 交付后的新改动不往旧 change 的 tasks 里顺手补：行为变化走 `openspec-update-change` 或新 change；小改至少留一条改动记录（改了什么 / 验收 / 验证证据）。只写项目工作日志不算流程记录。
 
 ---
 
@@ -243,7 +251,7 @@ doc-repo/design/{版本}/       设计文档（目录/文件名/章节骨架以�
 | ① | spec 完成后 | 需求范围、边界、验收标准 | 轻档跳过；**接力模式视为已过**（OpenSpec propose 已确认） |
 | ② | 设计完成后 | 后端设计产物（按需含库档，无表变更则无库档）+ DDL（如有）+ 前端设计 | 轻档、中档跳过；**接力模式不跳**（详设须确认） |
 | ③ | 每模块完成后 | 交叉评审结论、返工 | 轻档跳过 |
-| ④ | 全部完成后 | 变更清单、commit 拆分方式、是否 push/开 MR | **永不跳过** |
+| ④ | 全部完成后 | 变更清单、commit 拆分方式、是否 push/开 MR；**openspec 收尾状态**（有未归档 change？specs 为空？） | **永不跳过** |
 
 **用户已选定最保守策略**：commit 之前也必须看 diff。因此卡点④的执行顺序是：
 
@@ -310,7 +318,7 @@ doc-repo/design/{版本}/       设计文档（目录/文件名/章节骨架以�
 
 ## 9. 红线清单
 
-- 编排者本人不改代码、不跑测试、不直接提交
+- 编排者本人不写产品代码、不直接提交；Grep 锚点、抽查产物与运行验证命令（§5-3 真实构建门）属于允许的有界动作
 - 版本号、业务口径不确定 → 标「待确认」并问人，**绝不编造**
 - 不得越过任何卡点；轻档跳过的门仅限 §4 明确列出的
 - 未经用户确认不得改前端代码（契约同步类 skill 的红线）
@@ -343,6 +351,7 @@ doc-repo/design/{版本}/       设计文档（目录/文件名/章节骨架以�
 
 - **平台能力映射**（各平台的技能目录、frontmatter 合法键、派活接口、并发上限、降级策略）：见 `references/platform-adapters.md`。换平台前先读它，确认「派子智能体 + 跑命令 + 读写文件」三项能力齐备，缺项按该文件的降级表处理。
 - **本机环境约束**（亿赛通加密读写通道、内网 Nexus 403、并行泳道的构建冲突、验证命令速查）：见 `references/env-constraints.md`。派活时把对应条目直接写进子任务指令，否则子智能体会用错读写通道或撞上 403。
+- **工具名以适配表为准**：本文中的 `AskUserQuestion` 在 DSH 对应 `ask_user_question`；`conversation_search` 在 DSH 不可用（用项目记忆 / 日志替代）；技能目录 DSH 是 `~/.dsh/skills/`。
 
 ---
 
