@@ -31,6 +31,7 @@
 | 组件名 | PascalCase | `OrderManage` |
 | 变量/函数 | lowerCamelCase | `userInfo`、`getList` |
 | 函数 | 动词 + 名词 | `updateStatus`、`handleSubmit` |
+| 函数声明 | 默认 `const` 箭头函数 | `const getUser = async (id: string) => { … }` |
 | 类型/接口 | PascalCase | `ListRow`、`QueryParams` |
 | 全局常量 | UPPER_SNAKE_CASE | `SUCCESS_CODE` |
 | 局部常量 | lowerCamelCase | `defaultFormData` |
@@ -62,6 +63,23 @@ if (success) {
 ```
 
 **函数**：单一职责、≤ 100 行、参数 ≤ 5 个、优先纯函数。禁止深层嵌套（> 3 层）。
+
+**函数声明风格（团队约定）**：
+
+- 默认使用 `const` 箭头函数：`const getUser = async (id: string) => { … }`。
+- 仅以下情况允许 `function` 声明或方法简写：需要函数提升（在声明之前调用）、生成器函数 `function*`、需要自己的 `this` / `arguments`、对象方法简写。
+- 不使用没有上述理由的 `function foo() {}`；例外在评审中注明原因。
+
+```ts
+// ✅ 默认
+const getList = async (params: QueryParams) => { … };
+
+// ✅ 例外：需要提升
+function initForm() { … }
+
+// ❌ 无理由使用 function 声明
+function getList(params: QueryParams) { … }
+```
 
 ---
 
@@ -102,14 +120,14 @@ export function getUserList(params: QueryParams) { ... }
 
 ## 七、CSS
 
-小写 kebab-case、2 空格、属性独占行末尾分号、嵌套 ≤ 3 层、`scoped` 隔离、优先 CSS Token。
+小写 kebab-case、2 空格、属性独占行末尾分号、嵌套 ≤ 3 层、`scoped` 隔离、优先 CSS Token（Element Plus 的 `--el-*` 或项目已有间距变量）。
 
 ```css
 .form-container {
-  padding: var(--te-space-16);
-  font-size: var(--te-font-size-b12);
+  padding: 16px; /* 页面级间距按 4px 档位或项目间距变量 */
+  font-size: var(--el-font-size-base);
 }
-/* ❌ 硬编码像素值、不写分号、不写 scoped */
+/* ❌ 随机像素值、写死颜色/字号覆盖组件、不写分号、不写 scoped */
 ```
 
 ---
@@ -124,8 +142,10 @@ export function getUserList(params: QueryParams) { ... }
 ## 九、检查
 
 ```bash
-npm run ts-check && npm run lint:html && npm run lint:css && npm run build
+npm run lint && npm run lint:css && npm run ts-check && npm run build
 ```
+
+> 上列为示例命令名，以项目 `package.json` 为准。**编码约定必须落到可执行的 lint 规则**（见 §十一）；只写在文档里不视为生效。
 
 ---
 
@@ -138,4 +158,21 @@ npm run ts-check && npm run lint:html && npm run lint:css && npm run build
 | 结构 | 魔法数字、重复代码、超长函数、深层嵌套 |
 | 修改 | 无关模块、公共 API（未经评估） |
 | 导入 | 通配 `import *`、非 `lodash-es` 的 lodash |
-| 样式 | 硬编码像素、不写 scoped |
+| 样式 | 随机像素、写死颜色/字号/圆角覆盖组件、不写 scoped |
+
+---
+
+## 十一、规范落地（必须可执行）
+
+以下约定应由项目的 ESLint / stylelint 规则阻断，而不是只靠评审记忆：
+
+| 约定 | 建议规则 |
+|---|---|
+| 函数声明默认 `const` 箭头函数 | ESLint `func-style`（expression 风格）+ `prefer-arrow-callback`；例外写注释或 eslint-disable 并说明原因 |
+| 命名大小写（变量 / 函数 lowerCamelCase、类型 PascalCase、组件 PascalCase） | `@typescript-eslint/naming-convention` |
+| 禁止 `any` | `@typescript-eslint/no-explicit-any` |
+| 禁止裸色值 / 随机字号（样式） | stylelint `declaration-property-value-disallowed-list` 或 `stylelint-declaration-strict-value`，只允许 `--el-*` / 项目 token / 例外名单 |
+| 重复代码 / 魔法数字 | ESLint 复杂度 / 常量规则（按项目实际启用） |
+
+- 规则必须写进项目配置文件并在 CI / 本地检查中**阻断**；规范文档与 lint 规则冲突时以更严格的为准，并同步修正文档。
+- 项目暂时无法运行 lint 时，评审者必须逐项人工核对并在评审记录中写明「未运行 lint」及原因。

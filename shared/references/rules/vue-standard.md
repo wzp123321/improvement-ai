@@ -149,7 +149,7 @@ const formRef = ref<InstanceType<typeof CreateForm>>();
 **关键约定**：
 - 通过 `defineExpose({ open, formVisible })` 暴露给父组件
 - 父组件调用 `ref.open()` 打开，子组件 emit `success` / `cancel`
-- 表单校验使用 te-form rules
+- 表单校验使用 `el-form` 的 `rules` + `el-form-item`
 - 提交中按钮 `:loading` 防重复
 
 ### 4.3 编辑表单（editForm.vue）
@@ -163,8 +163,8 @@ const formRef = ref<InstanceType<typeof CreateForm>>();
 
 **关键约定**：
 - 通过 `defineExpose({ detailId })` 暴露，父组件设置 detailId 触发加载
-- 使用 te-descriptions 只读展示
-- 加载中使用 v-loading，失败 message.error + 关闭
+- 使用 `el-descriptions` 只读展示
+- 加载中使用 `v-loading` / `el-skeleton`，失败用 `ElMessage` 提示并保留可重试路径
 
 ### 4.5 组件选择优先级
 
@@ -172,27 +172,26 @@ const formRef = ref<InstanceType<typeof CreateForm>>();
 
 | 优先级 | 来源 | 示例 | 约束 |
 |--------|------|------|------|
-| **1 组件库** | `@tiansu/ts-web-package` | TeModuleTable、TeTableButtonGroup、te-tablebar、ColSettingBtn | 跨模块自由使用 |
-| **2 组件库** | `@tiansu/element-plus` | te-dialog、te-descriptions、te-form、te-input、te-select、te-button | 跨模块自由使用 |
-| **3 全局组件** | `@/components/` | Layout、CommonDialog | 跨模块自由使用 |
+| **1 AI 场景组件** | `vue-element-plus-x` | 会话列表、BubbleList、Sender / XSender、Thinking / ThoughtChain 等 | 仅 AI 对话 / AI 嵌入场景使用；按安装版本核实组件名 |
+| **2 基础组件** | `element-plus`（`el-*`） | `el-table`、`el-dialog`、`el-form`、`el-input`、`el-select`、`el-button` | 跨模块自由使用 |
+| **3 全局组件** | `@/components/` | Layout、CommonDialog、项目页头 | 跨模块自由使用 |
 | **4 模块内组件** | `modules/` | createForm、editForm、detail | **仅允许模块内使用，禁止跨模块引用** |
 
-**⛔ 禁止使用 `el-` 前缀组件**。本项目使用 `@tiansu/element-plus`（`te-` 前缀）。
+`el-*` 是基础组件前缀，**允许并优先使用**；不得为了让页面“看起来特别”引入第二套 UI 组件库。
 
-> **来源判定**：优先级 1（`@tiansu/ts-web-package`）与优先级 2（`@tiansu/element-plus`）的选择由 ts-web-package **版本号**决定（≥2.0.0 用 ts-web-package，<2.0.0 用 element-plus），判定规则见 `ts-components` 技能，以其为唯一权威；本表优先级仅在已定来源内比较。
-
-> **API 核实**：选择或使用组件库组件前，须通过 `ts-components` skill（Skill tool）核实组件真实 API（`tsweb info <组件名> --format json`），禁止凭记忆编造 Props/Events/Slots。
+> **API 核实**：选择或使用组件前，须通过 `ts-components` skill 按项目已安装的 Element Plus / Element Plus X 版本核实真实 API（官方文档或 `node_modules` 类型定义），禁止凭记忆编造 Props / Events / Slots。
 
 ### 4.6 状态覆盖
 
-每个页面/组件必须处理以下四种状态：
+每个页面/组件必须处理以下五种状态（详见 `references/rules/ui-prototype-standard.md` §5）：
 
 | 状态 | 实现 |
 |------|------|
-| Loading | TeModuleTable 内置骨架屏 / v-loading |
-| Empty | TeModuleTable 内置空状态 |
-| Error | message.error 提示 |
-| Data | 正常展示 |
+| Loading | `v-loading` / `el-skeleton`，保留表格或内容的稳定尺寸 |
+| Empty | `el-table` 的 `#empty` + `el-empty`（或 `el-empty` 组件） |
+| Error | `el-result` + 重试；`ElMessage` 提示，**不要混同空态** |
+| Populated | 正常展示数据 |
+| Edge | 超长文本、超大分页、无权限、边界数据；按组件能力省略或禁用 |
 
 ---
 
@@ -239,14 +238,14 @@ export const useXxxStore = defineStore('xxx', () => {
 
   const activeItems = computed(() => data.value.filter(i => i.status === 1));
 
-  async function fetchData() {
+  const fetchData = async () => {
     loading.value = true;
     try {
       // API call
     } finally {
       loading.value = false;
     }
-  }
+  };
 
   return { data, loading, activeItems, fetchData };
 });
@@ -323,6 +322,7 @@ export const getTableColumns = (data: { tableCode: string }): CommonResponseType
 | Vue/TS 文件 | camelCase | `createForm.vue`、`usePagination.ts` |
 | 组件名 | PascalCase | `OrderManage` |
 | 变量/函数 | lowerCamelCase | `queryParams`、`getList` |
+| 函数声明 | 默认 `const` 箭头函数 | `const getList = async () => { … }` |
 | 类型/接口 | PascalCase | `ListRow`、`QueryParams` |
 | 常量 | UPPER_SNAKE_CASE | `SEARCH_PARAMS`、`SUCCESS_CODE` |
 
@@ -333,7 +333,7 @@ export const getTableColumns = (data: { tableCode: string }): CommonResponseType
 - `<script setup lang="ts">`
 - Composition API
 - 通过 `request` 调用 API
-- 使用 `@tiansu/ts-web-package` / `@tiansu/element-plus` 组件
+- 使用 Element Plus 的 `el-*` 组件；AI 场景用 Element Plus X（按安装版本核实组件名）
 - defineEmits / defineProps 带类型
 - defineExpose 暴露组件方法
 
@@ -341,9 +341,9 @@ export const getTableColumns = (data: { tableCode: string }): CommonResponseType
 
 - `any` 类型
 - `console.log`（生产代码）
-- `el-` 前缀组件
 - Options API
 - 直接使用 axios / fetch
 - 魔法数字
 - 重复代码
 - 跨模块引用私有组件/Hook
+- 除 Element Plus / Element Plus X 外再引入一套 UI 组件库

@@ -49,7 +49,7 @@ when-to-use: "详细设计文档已生成，进入编码前必须执行设计评
 - 设计文档：`archive-spec/design/` 最新版本
 - 规范文件：`references/rules/design-standard.md`、`references/rules/design-review.md`、`references/rules/coding-standard.md`、`references/rules/vue-standard.md`
 - 原型契约：`references/rules/ui-prototype-standard.md`（核对 §9.1 区域→组件映射、§5 五态与数据接入、命名落位 §3.2）
-- 视觉纪律：`references/design-systems/tiansu-web/DESIGN.md` + `references/rules/hifi-craft.md`（评审页面设计的观感与反 AI 味）
+- 视觉纪律：`references/design-systems/element-plus/DESIGN.md` + `references/rules/hifi-craft.md` + `ts-frontend-design` 技能的 `references/recipes/`（评审页面设计是否沿用原型与屏型配方、观感与反 AI 味）
 
 ---
 
@@ -86,13 +86,14 @@ subagent 独立确定评审对象，不依赖主对话上下文：
 对照 ts-design SKILL.md **Step 1（分析现状）与 Step 2（设计方案）** 的产出逐项检查：
 
 - **概设落实**：设计文档是否**逐项落实阶段一产物**（概设契约 + `<项目根>/prototype/` 原型的区域→组件映射 → 组件级布局；是否写明原型的晋升目标 `src/views/<module>/index.vue`），每项设计有阶段一产物依据，无阶段一外新增；原型 `_notes.md` 的「未决问题」是否逐条给出结论
+- **原型与配方沿用**：设计是否沿用原型骨架与对应屏型配方，没有重新发明布局；列表页是否保持单行工具行 → 表格内部滚动 → 分页常驻；AI 对话是否按 Element Plus X 官方对话形态；是否出现装饰性小标题、渐变、卡片墙等反 AI 味清单禁止项
 
 | 维度 | 检查点                                                                                                                                      |
 | ---- | ---------------------------------------------------------------------------------------------------------------                             |
 | 架构 | 分层是否合理、模块职责清晰、无循环依赖、符合项目分层模式                                                                                    |
 | API  | 是否符合 `index.api.ts` + `index.ts` 标准、统一 POST via `request`、URL 前缀 `/sec/{moduleName}/`、类型引用正确                             |
 | 数据 | Entity/DTO/Store 是否合理、是否不必要地新增 Store                                                                                           |
-| UI   | 组件选择是否遵循优先级、组件名/Props 是否通过 `ts-components` skill 核实为组件库真实 API、是否覆盖 Loading/Empty/Error、Dialog 交互是否完整 |
+| UI   | 组件选择是否遵循 Element Plus 优先的优先级、组件名/Props 是否通过 `ts-components` 按安装版本核实、是否覆盖五态（error ≠ empty）、Dialog 交互是否完整、是否沿用原型与配方而不另起视觉 |
 | 流程 | Mermaid 时序图是否完整、是否覆盖所有交互场景                                                                                                |
 
 ---
@@ -166,6 +167,7 @@ subagent 独立确定评审对象，不依赖主对话上下文：
 
 - [ ] Review 已完成
 - [ ] 设计文档已逐项落实概设契约（无概设外新增）
+- [ ] 设计沿用原型骨架与屏型配方，无重新发明布局或装饰性小标题
 - [ ] 无 Critical Issue
 - [ ] Major Issue 已确认
 - [ ] 风险可接受

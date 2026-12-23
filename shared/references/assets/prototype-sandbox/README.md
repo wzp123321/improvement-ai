@@ -34,6 +34,20 @@
 `main.ts` 里组件库的引入路径、主题 CSS、语言包、全局指令，**照项目 `src/main.ts` 抄**。
 沙箱自己另挑一套引法，就失去了「验证项目里长什么样」这个唯一目的。
 
+## 组件库引入
+
+默认 `main.ts` 是最小可用示例：
+
+- `element-plus` 整体安装（`app.use(ElementPlus)`）+ `element-plus/dist/index.css`；
+- `vue-element-plus-x`（`app.use(ElementPlusX)`）仅在 AI 对话场景需要；
+- 如果项目用 `zh-cn` locale、全局指令、按需自动导入或项目级封装，照项目 `src/main.ts` 改。
+
+注意：
+
+- 项目若没有安装 `vue-element-plus-x`，不要为了原型新增依赖；AI 组件不可用时记为待确认，不手写一个假气泡冒充。
+- Element Plus X v1 与 v2 组件名不同（例如 `Sender` / `XSender`），按项目 `package.json` 与类型定义核实。
+- 图标用 `@element-plus/icons-vue`，不要手写图标 path。
+
 ## 怎么跑
 
 ```bash
@@ -51,34 +65,12 @@ npx vite            # 或 npx vite build 做一次构建检查
 | 类型检查 | 不影响——项目 `tsconfig.json` 的 `include` 通常只含 `src/**` | 项目若 `include` 了全仓库，把 `prototype/` 加进 `exclude` |
 | Lint | 不影响——同上 | `lint:html` / `lint:css` 若扫全仓库，把 `prototype/` 加进 ignore |
 
-**不进 git**：与旧验证脚手架的纪律一致（`references/rules/ui-prototype-standard.md` §6）——`prototype/` 是阶段一的
-临时验证件，实现后即晋升消失。需要项目 `.gitignore` 加一行 `prototype/`。
+**不进 git**：`prototype/` 是阶段一的临时验证件，实现后即晋升消失。需要项目 `.gitignore` 加一行 `prototype/`。
 可追溯性由归档里的 `_notes.md` 承担（它**进** git）。
 
-## 已验证的实测坑
+## 做原型时的注意点
 
-都是这套壳在真机跑出来的，够具体，照抄结论即可：
-
-**无头截图**
-
-- `te-tablebar` 的查询条件区默认收起（靠「更多搜索」展开）。无头里点不了按钮时，
-  可以用 URL hash 触发一次 `document.querySelector('.tlws-header-more-btn')?.click()`，
-  但要知道下面这条。
-- **过渡不会结束**：无头虚拟时间下 CSS 过渡不推进，`v-show` 卡在 `enter-active`，截图仍是收起态。
-  处理是抹掉 `transition` / `opacity` / `transform`。
-- ⚠ **只压过渡与入场态，绝对不要动 `display`**。`.tlws-form` 是靠 CSS 类做成 flex 的，
-  写成 `display: block` 会把整个查询区**压塌成竖排**——这会看起来像原型自身的布局 bug，
-  浪费一整轮排查。
-- Chrome 无头截图偶发失败时，换一个干净的 `--user-data-dir` 重试即可。
-- 不要用 `CommandLine -like '*--headless*'` 去杀 Chrome——会波及同机其他会话的浏览器。
-
-**五态逐屏**
-
-- 在原型里把场景切换器暴露到 `window.__odScenario`（一行，标 `⚠ 演示脚手架`），
-  截图脚本就能 `window.__odScenario('empty')` 逐屏驱动，不必靠 DOM 猜测按钮位置。
-- 这一行属于「待替换占位」，实现时随其他演示脚手架一起删。
-
-**版本敏感**
-
-- `@tiansu/ts-web-package` < 2.0.0 时组件从 `@tiansu/element-plus` 引入，
-  `main.ts` 的引入路径随之改。版本判据见 `skills/ts-components`。
+- **列表页要内部滚动**：`el-table` 的 `height` / `max-height` 需要父容器有明确高度才能发挥截图表头、内部滚动、分页常驻的效果。原型页应设置好高度链（如页面填满视口或剩余高度），不能只写一个没有高度的表格。
+- **无头截图**：CSS 过渡在无头虚拟时间下可能不推进，截图前可临时压掉 `transition` / `opacity` / `transform`，但**不要改 `display`**（会把本应横排的布局压成竖排）。Chrome 无头截图偶发失败时换干净的 `--user-data-dir` 重试；不要用 `CommandLine -like '*--headless*'` 杀 Chrome，会波及同机其他会话。
+- **五态逐屏**：可在原型里把场景切换器暴露到 `window.__odScenario`（一行，标 `⚠ 演示脚手架`），截图脚本就能逐屏驱动；这一行属于待替换占位，实现时删。
+- **组件版本**：Element Plus 与 Element Plus X 都用项目已安装版本；组件名/Props 不确定时查 `node_modules` 类型定义或对应版本官方文档。

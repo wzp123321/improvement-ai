@@ -15,10 +15,10 @@
 | 层 | 位置 | 内容 | 许可 | 刷新驱动 |
 | --- | --- | --- | --- | --- |
 | **搬运层** | `references/assets/open-design/`（本目录） | craft 全套 + 许可文件 | Apache-2.0（OD） / MIT（craft 上游） | 随 openDesign 升版 diff |
-| **自编设计系统** | `references/design-systems/tiansu-web/` | DESIGN.md / tokens.css / manifest.json / USAGE.md / components.html / preview/ | 天溯自有 | 随 Te 主题（theme-chalk）刷新 |
-| **自有契约** | `references/rules/ui-prototype-standard.md`、`references/rules/hifi-craft.md`、`skills/ts-frontend-design/`、`references/assets/prototype-sandbox/`（原型运行壳，天溯自有） | 原型契约 / 工艺清单 / 视觉生成入口 / 运行壳 | 天溯自有 | 独立演进，不随 OD 升版 |
+| **自编设计系统** | `references/design-systems/element-plus/DESIGN.md` | Element Plus 主题值源、页面语法、反 AI 味、AI 场景边界 | 项目自有 | 随 Element Plus / Element Plus X 版本刷新 |
+| **自有契约** | `references/rules/ui-prototype-standard.md`、`references/rules/hifi-craft.md`、`skills/ts-frontend-design/`、`references/assets/prototype-sandbox/`（原型运行壳） | 原型契约 / 工艺清单 / 视觉生成入口 / 运行壳 | 项目自有 | 独立演进，不随 OD 升版 |
 
-> **为什么分开**：三者更新节奏不同。openDesign 升版只需 diff 搬运层；Te 主题改版只需重刷 `tokens.css`；契约与工艺清单作为天溯自有规范独立演进——互不牵连。
+> **为什么分开**：三者更新节奏不同。openDesign 升版只需 diff 搬运层；Element Plus / Element Plus X 升版时只更新设计系统文档与配方；契约与工艺清单独立演进——互不牵连。
 
 ---
 
@@ -64,7 +64,7 @@ references/assets/open-design/
 - `prototype/` 加进项目 `.gitignore`，不进 git，不进生产构建。
 - 使壳在项目 `node_modules` 下有意义的原因见契约 `references/rules/ui-prototype-standard.md` §3.2。
 
-> **实测坑清单在 `prototype-sandbox/README.md` 末节**（无头截图、CSS 过渡不结束、`.tlws-form` 压塌等），
+> **实测坑清单在 `prototype-sandbox/README.md` 末节**（无头截图、CSS 过渡不结束、表格内部滚动等），
 > 动手截图前先扫一眼。
 
 ---
@@ -82,9 +82,9 @@ OpenDesign 靠 daemon 读 skill 前言的 `od.craft.requires` 自动注入 craft
 | 任何可交互 UI | `accessibility-baseline`、`form-validation` | 焦点可见、对比度、键盘可达 |
 | 中英文混排 / 正文表面 | `typography-hierarchy-editorial`、`rtl-and-bidi`（如有 l10n） | CJK 行高纪律见契约 §4 |
 
-> **token 映射（重要）**：craft 正文沿用了 OpenDesign 的通用语义 token 举例（`var(--accent)` 等），那是**语义占位**，不是要求引入 `--accent`。落到天溯体系时：**原型也不填 `:root`、不用 `--p-*`**——视觉一律来自组件库主题（`--te-*` 由 `ts-web-package` 提供），实现同理，用 `var(--te-*)` 或 Te 组件 props（契约 `references/rules/ui-prototype-standard.md` §7）。
+> **token 映射（重要）**：craft 正文沿用了 OpenDesign 的通用语义 token 举例（`var(--accent)` 等），那是**语义占位**，不是要求引入 `--accent`。落到 Element Plus 体系时：**原型也不填 `:root`、不用 `--p-*`**——视觉一律来自组件库主题（`--el-*` 由 Element Plus 提供；项目可覆盖），实现同理，用 `var(--el-*)` 或 Element Plus 组件 props（契约 `references/rules/ui-prototype-standard.md` §7）。
 
-> **层级关系**：craft 讲**品牌无关的工艺通用规则**（全大写必 ≥0.06em 字距等），落在 `references/design-systems/tiansu-web/DESIGN.md`（品牌观感）与 `references/rules/ui-prototype-standard.md`（契约）**之上**，三者互补；冲突时以契约与 DESIGN.md 为准。
+> **层级关系**：craft 讲**品牌无关的工艺通用规则**（全大写必 ≥0.06em 字距等），叠在 `references/design-systems/element-plus/DESIGN.md`（设计系统）与 `references/rules/ui-prototype-standard.md`（契约）**之上**，三者互补；冲突时以契约与 DESIGN.md 为准。
 
 ---
 

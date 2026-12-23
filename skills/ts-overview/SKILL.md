@@ -1,7 +1,7 @@
 ---
 name: ts-overview
 description: >
-  阶段一：把产品 PRD 翻译为开发契约 —— 产出后端概设（主线契约）+ 前端概设 + UI 原型（真 te-* 组件组合的 Vue 3 + TS 单文件组件，
+  阶段一：把产品 PRD 翻译为开发契约 —— 产出后端概设（主线契约）+ 前端概设 + UI 原型（Element Plus 真组件组合的 Vue 3 + TS 单文件组件；AI 场景用 Element Plus X，
   落项目根 prototype/）。三件产物经用户确认后，方可进入详细设计。
 user-invocable: true
 agent_created: true
@@ -18,7 +18,7 @@ when-to-use: "产品 PRD 就绪、需要产出阶段一产物（后端概设 + �
 | --- | --- | --- |
 | **后端概设** | `overview-be-*.md`，定稿主线契约（领域模型 / 状态机 / 数据字典 / 接口契约 / 权限矩阵 / 消息事件） | `archive-spec/product/` |
 | **前端概设** | `overview-fe-*.md`，引用后端契约，落地页面与路由、API 模块 | `archive-spec/product/` |
-| **UI 原型** | 真 `te-*` 组件组合的 Vue 3 + TS 单文件组件（`.vue`），可构建可渲染 | **项目根 `prototype/`** + 交接件 `_notes.md` 归档 `ui-*/` |
+| **UI 原型** | 真 `el-*` 组件组合的 Vue 3 + TS 单文件组件（`.vue`，AI 场景用 Element Plus X），可构建可渲染 | **项目根 `prototype/`** + 交接件 `_notes.md` 归档 `ui-*/` |
 
 **三件产物经用户确认后，方可进入详细设计（ts-design）。**
 
@@ -39,7 +39,7 @@ when-to-use: "产品 PRD 就绪、需要产出阶段一产物（后端概设 + �
 阶段一**不是单线程顺序执行**，而是「主线程分派 + 并行产出 + 统一确认」：
 
 - 主线程基于 PRD **并行分派前端、后端两个子 agent** 生成概设（用 Agent 工具，`subagent_type: general-purpose`），各按模板产出
-- **UI 由独立 UI 子 agent** 产出原型；产出前**先读**三层规范（契约 → 品牌 → 按屏型取工艺）
+- **UI 由独立 UI 子 agent** 产出原型；产出前**先读**规范（契约 → Element Plus 设计系统 → 屏型配方 → 按屏型取工艺）
 - 三件产物**互不为输入**，只共同锚定 PRD 的 **S-xx 编号**；确认时按 S-xx 对齐
 - 所有产物落位后**停止并等待用户确认**，确认前不进入 ts-design
 - 当前环境不支持子代理时，由主线程顺序产出，行为等效（S-xx 对齐照旧）
@@ -67,7 +67,8 @@ when-to-use: "产品 PRD 就绪、需要产出阶段一产物（后端概设 + �
 | 前端概设模板 | `references/templates/overview-fe.md` |
 | PRD 骨架（可选起点） | `references/templates/prd-template.md` |
 | **UI 原型契约（必读）** | `references/rules/ui-prototype-standard.md` —— 产出形态、三步结构分析、五态与数据接入、样式边界、区域→组件映射、命名与落位 |
-| 品牌观感 | `references/design-systems/tiansu-web/DESIGN.md` |
+| 设计系统 | `references/design-systems/element-plus/DESIGN.md` |
+| 屏型配方 | `ts-frontend-design` 技能的 `references/recipes/`（列表 / 详情 / 表单 / 看板 / AI 对话 / AI 嵌入） |
 | 工艺（按屏型取用） | `references/rules/hifi-craft.md` + `references/assets/open-design/craft/` |
 | 原型运行壳 | `references/assets/prototype-sandbox/`（拷进 `<项目根>/prototype/`，用项目的 `node_modules` 跑） |
 
@@ -90,8 +91,8 @@ when-to-use: "产品 PRD 就绪、需要产出阶段一产物（后端概设 + �
 引用后端契约（不重复定义、不自造字段）+ 按 S-xx 的页面与路由、API 模块清单。**不写组件级布局与视觉。**
 
 **UI 原型**（子 agent 3，独立）—— 从 PRD 的 S-xx 直接推导页面：
-- 产出前必读：契约（`ui-prototype-standard.md`）→ 品牌（`DESIGN.md`）→ 按屏型取工艺（`craft/`），顺序即注入优先级
-- 产物是 `.vue`（真 `te-*` 组件组合），落**项目根 `prototype/`**，运行壳拷自 `references/assets/prototype-sandbox/`
+- 产出前必读：契约（`ui-prototype-standard.md`）→ Element Plus 设计系统（`DESIGN.md`）→ 屏型配方（`recipes/`）→ 按屏型取工艺（`craft/`），顺序即注入优先级
+- 产物是 `.vue`（真 `el-*` 组件组合；AI 场景用 Element Plus X），落**项目根 `prototype/`**，运行壳拷自 `references/assets/prototype-sandbox/`
 - **必须真实构建并看过渲染**（`cd prototype && npx vite build`）；空白页 / 半截页不算通过
 - 组件 API 用 `ts-components` 核实，不凭记忆写 Props
 
@@ -110,7 +111,7 @@ archive-spec/product/
     ui-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>/_notes.md
 
 <项目根>/prototype/
-    Sxx_<页面名>.vue                （真 te-* 组件组合，可构建可渲染）
+    Sxx_<页面名>.vue                （真 el-* 组件组合，可构建可渲染；AI 场景用 Element Plus X）
     index.html / main.ts / vite.config.ts / tsconfig.json   （运行壳）
 ```
 

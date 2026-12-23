@@ -52,6 +52,8 @@ when-to-use: "编码完成、交付前，或用户明确要求 Code Review 时�
 
 - 设计文档：`archive-spec/design/` 下对应的设计文档
 - 规范文件：`references/rules/coding-standard.md`、`references/rules/vue-standard.md`
+- 视觉标准：`references/design-systems/element-plus/DESIGN.md`、`references/rules/ui-prototype-standard.md`、`references/rules/hifi-craft.md`，以及按屏型取 `ts-frontend-design` 技能的 `references/recipes/`
+- 阶段一原型与交接件：`<项目根>/prototype/*.vue`、`archive-spec/product/ui-*/_notes.md`
 
 ---
 
@@ -82,10 +84,11 @@ subagent 独立确定范围，不依赖主对话上下文：
 ### 规范检查
 
 - 文件命名是否符合规范（camelCase / kebab-case）？
-- 是否使用了 `el-` 前缀组件？
+- 组件选型是否遵循 `vue-element-plus-x`（仅 AI 场景）→ `element-plus`（`el-*`）→ `@/components/` → `modules/` 的优先级？是否引入了第二套 UI 组件库？
 - Import 顺序是否正确（第三方 → @/ → 相对路径）？
-- 组件选择是否遵循优先级？
-- 代码中组件名 / Props 是否通过 `ts-components` skill 核实为组件库真实 API？
+- 代码中组件名 / Props 是否通过 `ts-components` 按项目安装版本核实为真实 API？
+- **函数声明风格**：是否默认使用 `const` 箭头函数？使用 `function` 声明 / 方法简写是否有函数提升、生成器、`this` / `arguments` 等正当理由并在评审中注明？
+- 项目的 ESLint / stylelint 是否实际通过？未运行 lint 时是否记录「未运行」及原因并改为人工核对？
 
 ### 代码质量
 
@@ -96,10 +99,22 @@ subagent 独立确定范围，不依赖主对话上下文：
 
 ### 逻辑检查
 
-- 组件的 Loading / Empty / Error 状态是否覆盖？
+- 组件的 Loading / Empty / Error / Populated / Edge 五态是否覆盖，`error ≠ empty`？
 - API 调用是否通过 `request`（非直接 axios）？
 - 删除/提交是否有 loading 防重复？
 - 操作成功/失败是否有 message 提示？
+
+### 视觉检查（截图对照屏型配方）
+
+对任何影响用户可见页面的改动，必须取得页面截图并逐项对照：
+
+- **是否沿用原型与配方**：屏型判断是否正确？页面骨架是否与配方一致，而不是重新发明布局？
+- **列表页**：是否业务页签（可选）→ **单行工具行**（左业务标题，右搜索 / 筛选 / 次操作 / 主操作）→ `el-table` → 右下 `el-pagination`？**表头固定、表格主体内部滚动、分页常驻**（长列表截图确认）？应用壳是否没有在页面里重画？
+- **AI 对话 / AI 嵌入**：是否直接参考 Element Plus X 官方对话示例，没有另造气泡 / 输入框 / 会话栏样式？AI 嵌入是否用 `el-drawer` / 侧栏 / 弹层而不是把业务页改成聊天首页？
+- **标题层级**：是否有装饰性 eyebrow、全大写小标题、装饰性编号或每个区块强加 section 标题？页面是否只有一个页面级标题区？
+- **反 AI 味**：是否有蓝紫渐变 hero、玻璃卡片、满屏同质圆角卡片、左侧彩边瓷砖、emoji 功能图标、编造指标、lorem？
+- **样式边界**：`<style>` 是否只含页面级布局，没有裸色值 / 字号 / 圆角覆盖组件，没有 `:deep()`？
+- 报告必须附截图路径与逐项核对结论；只说「看起来正常」不算通过。
 
 ### 影响检查
 
@@ -114,7 +129,7 @@ subagent 独立确定范围，不依赖主对话上下文：
 将实现与设计文档对比：
 
 - 文件清单是否与设计一致？有无遗漏或多余？
-- 组件结构是否与设计一致（列表/form/detail 分别存在）？
+- 组件结构是否与设计一致（列表 / form / detail 分别存在）？是否落实了设计中的 L7 视觉契约？
 - API 函数签名是否与设计一致？
 
 ---
@@ -149,8 +164,8 @@ review-code-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述(≤6字)>.md
 
 | 等级 | 含义 | 示例 |
 |------|------|------|
-| **Critical** | 必须修复 | `any` 类型、`console.log`、`el-` 组件、Breaking Change |
-| **Major** | 建议修复 | 魔法数字、超长函数、缺少状态覆盖、Import 顺序不对 |
+| **Critical** | 必须修复 | `any` 类型、`console.log`、Breaking Change、页面偏离原型 / 配方或视觉验收未通过 |
+| **Major** | 建议修复 | 魔法数字、超长函数、缺少状态覆盖、Import 顺序不对、函数声明风格违规且无正当理由 |
 | **Minor** | 建议优化 | 变量命名、注释缺失、可提取的重复逻辑 |
 | **Suggestion** | 优化建议 | 性能优化、更好的写法 |
 
@@ -162,6 +177,8 @@ review-code-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述(≤6字)>.md
 - [ ] 无 Critical Issue
 - [ ] Major Issue 已列出
 - [ ] 与设计文档一致
+- [ ] 用户可见页面改动已附截图并完成视觉检查（骨架 / 标题层级 / 反 AI 味 / 样式边界）
+- [ ] 编码规范检查完成（含函数声明风格；lint 通过或已记录未运行原因）
 - [ ] 审查报告已生成
 
 **存在 Critical Issue → 修复后重新审查。**

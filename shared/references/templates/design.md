@@ -18,7 +18,7 @@
 
 ## 5.4 页面设计
 
-> 读 `<项目根>/prototype/` 下的原型（`.vue`，真 `te-*` 组件组合），据此输出组件级布局图（组件名 + 布局），落实页面区域 / 交互 / 状态覆盖。区域→组件的映射已在模板里（`references/rules/ui-prototype-standard.md` §9.1），本阶段在其上补全 Props/Events/数据契约，**不重新选一遍组件**。**并写明该原型的晋升目标**（`prototype/Sxx_页面名.vue` → `src/views/<module>/index.vue`，含需补齐的 `constant.ts` / `hooks/` / `modules/`，`references/rules/vue-standard.md` §3.1）。交接件 `archive-spec/product/ui-*/_notes.md` 的「未决问题」须逐条给出结论。
+> 读 `<项目根>/prototype/` 下的原型（`.vue`，真 `el-*` 组件组合、AI 场景用 Element Plus X），据此输出组件级布局图（组件名 + 布局），落实页面区域 / 交互 / 状态覆盖。区域→组件的映射已在模板里（`references/rules/ui-prototype-standard.md` §9.1），本阶段在其上补全 Props/Events/数据契约，**不重新选一遍组件**。**并写明该原型的晋升目标**（`prototype/Sxx_页面名.vue` → `src/views/<module>/index.vue`，含需补齐的 `constant.ts` / `hooks/` / `modules/`，`references/rules/vue-standard.md` §3.1）。交接件 `archive-spec/product/ui-*/_notes.md` 的「未决问题」须逐条给出结论。
 
 ## 5.5 异常处理
 

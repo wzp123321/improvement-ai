@@ -32,9 +32,9 @@ when-to-use: "阶段一产物（前端概设 + 后端概设 + UI 原型）已确
 
 - [ ] 已读 `references/rules/design-standard.md`、`references/rules/coding-standard.md`、`references/rules/vue-standard.md`
 - [ ] 已读 `references/rules/ui-prototype-standard.md`（原型契约：区域→组件映射 §9、五态与数据接入 §5、样式边界 §7、`_notes.md` §10、命名与落位 §3.2）——**§2.4 读 `<项目根>/prototype/` 原型落实组件级布局的依据**
-- [ ] 已读 `references/design-systems/tiansu-web/DESIGN.md`（Te 观感纪律），并按屏型取 `references/assets/open-design/craft/` 对应维度
+- [ ] 已读 `references/design-systems/element-plus/DESIGN.md`（Element Plus 设计系统与值源），按屏型取 `references/assets/open-design/craft/` 对应维度，并读对应屏型配方
 - [ ] 已读阶段一产物（后端概设 `overview-be-*.md` + 前端概设 `overview-fe-*.md`，均在 `archive-spec/` 下；**`<项目根>/prototype/` 下的原型 `.vue`（有页面场景时；不存在则停止）**，其交接件是 `archive-spec/product/ui-*/_notes.md`），**并以阶段一产物为唯一需求来源；详细设计据此逐项实现概设契约与 UI 原型**
-- [ ] 设计涉及组件时，**调用 `ts-components` skill**（Skill tool / `/ts-components`），按其流程执行 `tsweb info <组件名> --format json` 获取准确 Props/Events/Slots，并输出组件使用与配置
+- [ ] 设计涉及组件时，**调用 `ts-components` skill**（Skill tool / `/ts-components`），按其流程按项目已安装版本核实 Props/Events/Slots，并输出组件使用与配置
 
 ## Step 1：分析现状
 
@@ -66,15 +66,15 @@ when-to-use: "阶段一产物（前端概设 + 后端概设 + UI 原型）已确
 
 ### 2.4 页面设计
 
-**组件优先级**：`@tiansu/ts-web-package` → `@tiansu/element-plus` → `@/components/` → `modules/`（仅模块内）。禁止 `el-` 前缀。
+**组件优先级**：`vue-element-plus-x`（仅 AI 场景）→ `element-plus`（`el-*`）→ `@/components/` → `modules/`（仅模块内）。允许并优先使用 `el-*`，不引入第二套 UI 组件库。
 
-**选择每个组件前**，调用 `ts-components` skill（Skill tool / `/ts-components`）核实组件真实 API（`tsweb info <组件名> --format json`），获取准确的 Props/Events/Slots。禁止凭记忆编造组件 API，禁止跳过 ts-components skill 直接运行裸 `tsweb` 命令。
+**选择每个组件前**，调用 `ts-components` skill（Skill tool / `/ts-components`），按项目已安装版本（官方文档或 `node_modules` 类型定义）核实真实 API，获取准确的 Props/Events/Slots。禁止凭记忆编造组件 API；Element Plus X 的组件名按 v1 / v2 实际版本核实。
 
-每个页面**读 `<项目根>/prototype/` 下的原型（`.vue`）**，据此输出组件级布局图，标注具体组件名。原型已由真 `te-*` 组件组合，**区域→组件的映射就在模板里**（`references/rules/ui-prototype-standard.md` §9.1）——详设在这一映射之上补全 Props/Events/数据契约，**不重新选一遍组件**。
+每个页面**读 `<项目根>/prototype/` 下的原型（`.vue`）**，据此输出组件级布局图，标注具体组件名。原型已由真 `el-*` 组件（AI 场景用 Element Plus X）组合，**区域→组件的映射就在模板里**（`references/rules/ui-prototype-standard.md` §9.1）——详设在这一映射之上补全 Props/Events/数据契约，**不重新选一遍组件**。
 
 **指定晋升目标**：设计文档须写明每个原型 `prototype/Sxx_页面名.vue` 实现时落到哪个 `src/views/<module>/index.vue`，以及需要补齐的 `constant.ts` / `hooks/` / `modules/`（`references/rules/vue-standard.md` §3.1）。原型不是另写一遍的参考图，它就是该页的骨架。
 
-> 对照依据：交接件 `archive-spec/product/ui-*/_notes.md`（§10）给出区域→组件映射、`--te-*` 使用、待替换占位与未决问题。原型里的组件是**已落地的选型**，Props/Events 仍须以 `ts-components` 核实为准。原型 `_notes.md` 的「未决问题」须在详设中逐条给出结论。
+> 对照依据：交接件 `archive-spec/product/ui-*/_notes.md`（§10）给出区域→组件映射、`--el-*` 使用、待替换占位与未决问题。原型里的组件是**已落地的选型**，Props/Events 仍须以 `ts-components` 按安装版本核实为准。原型 `_notes.md` 的「未决问题」须在详设中逐条给出结论。
 
 ### 2.5 业务流程
 

@@ -37,7 +37,7 @@
 
 本插件的规范（references/hard-gate.md / rules / skills）面向**被安装的用户项目**，帮助团队在开发中执行设计、评审、编码与审查流程（业务需求由产品 PRD 承载，阶段一负责转化为开发契约）。
 
-插件仓库自身（如 tiansupowers 本仓库）的开发同样遵循本流程。
+插件仓库自身的开发同样遵循本流程。
 
 ---
 
@@ -71,7 +71,7 @@
 
 **属于『必须走流程』的开发需求，必须先确认存在已落位/已归档、已确认的阶段一产物（前端概设 + 后端概设 + UI 原型）。**
 
-> 阶段一内部同样分步门禁：产品 PRD（输入）→ 主线程并行分派前端/后端两个子 agent 生成 后端概设（主线契约）+ 前端概设（引用契约）；UI 由独立 UI 子 agent 经内置 openDesign 规范层（产出前先读 `references/rules/ui-prototype-standard.md` 契约 + `references/design-systems/tiansu-web/` 品牌 + 按屏型取 `references/assets/open-design/craft/` 工艺）从 PRD 直接产出**真组件原型**（Vue 3 + TS 单文件组件，由真 `te-*` 组件组合，可构建可渲染）并落位（原型 `.vue` 落**项目根 `prototype/`**，运行壳来自 `references/assets/prototype-sandbox/`；交接件 `_notes.md` 归档 `ui-*/`）→ **前端概设 + 后端概设 + UI 原型经用户确认后方可进入详细设计**；未确认前不进入设计。
+> 阶段一内部同样分步门禁：产品 PRD（输入）→ 主线程并行分派前端/后端两个子 agent 生成 后端概设（主线契约）+ 前端概设（引用契约）；UI 由独立 UI 子 agent 经内置 openDesign 规范层（产出前先读 `references/rules/ui-prototype-standard.md` 契约 + `references/design-systems/element-plus/DESIGN.md` + 按屏型取 `references/assets/open-design/craft/` 与 `skills/ts-frontend-design/references/recipes/` 配方）从 PRD 直接产出**真组件原型**（Vue 3 + TS 单文件组件，由真 `el-*` 组件组合、AI 场景用 Element Plus X，可构建可渲染）并落位（原型 `.vue` 落**项目根 `prototype/`**，运行壳来自 `references/assets/prototype-sandbox/`；交接件 `_notes.md` 归档 `ui-*/`）→ **前端概设 + 后端概设 + UI 原型经用户确认后方可进入详细设计**；未确认前不进入设计。
 
 触发条件（任一命中）：
 
@@ -187,7 +187,7 @@ PRD → 概设（并行分派前端/后端两个子 agent 生成前端概设 + �
 | Code Review                  | —                                                                   | `ts-code-review`                                                                                    |
 | Git 交付                     | 本文「Git Commit 规范」                                                            | —（无 skill：直接按本文件规范执行）                                                                  |
 
-> **内置 openDesign 规范层（零运行依赖）**：契约 `references/rules/ui-prototype-standard.md` + 品牌 `references/design-systems/tiansu-web/` + 工艺 `references/rules/hifi-craft.md` + `references/assets/open-design/craft/` + **运行壳 `references/assets/prototype-sandbox/`**（拷进 `<项目根>/prototype/` 后 `npx vite` 即可跑，依赖用项目的 `node_modules`），随插件发布，详见 `references/assets/open-design/README.md`。`od lint` / `od export` 为可选增强，不可用时退化为人工清单。
+> **内置 openDesign 规范层（零运行依赖）**：契约 `references/rules/ui-prototype-standard.md` + 设计系统 `references/design-systems/element-plus/DESIGN.md` + 工艺 `references/rules/hifi-craft.md` + `references/assets/open-design/craft/` + **运行壳 `references/assets/prototype-sandbox/`**（拷进 `<项目根>/prototype/` 后 `npx vite` 即可跑，依赖用项目的 `node_modules`），随插件发布，详见 `references/assets/open-design/README.md`。`od lint` / `od export` 为可选增强，不可用时退化为人工清单。
 
 ---
 
@@ -195,7 +195,7 @@ PRD → 概设（并行分派前端/后端两个子 agent 生成前端概设 + �
 
 - Vue 3（Composition API）+ TypeScript（Strict Mode）+ Vite
 - Pinia + Vue Router 4 + Axios
-- UI：内部组件库@tiansu/ts-web-package（通过 @tiansu/ts-web-package）
+- UI：Element Plus（`el-*`）；AI 场景使用 Element Plus X（`vue-element-plus-x`）
 
 ---
 
@@ -204,8 +204,8 @@ PRD → 概设（并行分派前端/后端两个子 agent 生成前端概设 + �
 - 微前端：支持独立运行 + Qiankun 子应用
 - 请求：统一经 Gateway → DH → AES → Token → Axios → Backend，禁止绕过
 - 状态：Pinia，不得新增其他方案
-- 布局：TeLayoutOne
-- 组件：@tiansu/ts-web-package，禁用其他组件库
+- 布局：项目既有 Layout；页面只填内容区，不重建应用壳
+- 组件：Element Plus / Element Plus X，不引入第二套 UI 组件库
 - 指令：`v-auth`、`v-debounce`、`v-throttle`（`src/directives/`），禁止重复实现
 - 脚手架：优先使用，自动生成 views / apis / router
 
@@ -226,7 +226,7 @@ PRD → 概设（并行分派前端/后端两个子 agent 生成前端概设 + �
 | 阶段一·PRD          | `product/`          | `prd-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>.md`                                                    |                                                                |
 | 阶段一·后端概设     | `product/`          | `overview-be-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>.md`                                            |                                                                |
 | 阶段一·前端概设     | `product/`          | `overview-fe-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>.md`                                            |                                                                |
-| 阶段一·UI 原型      | **`<项目根>/prototype/`** | `[Sxx_]<页面名>.vue`（真 `te-*` 组件组合，可构建可渲染）；`prototype/` 进项目 `.gitignore`            |                                                                |
+| 阶段一·UI 原型      | **`<项目根>/prototype/`** | `[Sxx_]<页面名>.vue`（真 `el-*` 组件组合、AI 场景用 Element Plus X，可构建可渲染）；`prototype/` 进项目 `.gitignore` |                                                                |
 | 阶段一·UI 交接件    | `product/ui-*/`     | `ui-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>/_notes.md`（只此一件，不含 `.vue`）                     |                                                                |
 | 设计                | `design/`           | `design-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>.md`                                                 |                                                                |
 | 评审                | `reviews/`          | `review-<design\                                                                                             | code>-V<MAJOR>.<MINOR>.<PATCH>_I<ITERATION>_<描述≤6字>.md`     |

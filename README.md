@@ -21,8 +21,8 @@
 | | `ts-design-review` | 设计评审门禁，出 Critical 清单 |
 | | `ts-implement` | 阶段三：按设计编码 + 自检 |
 | | `ts-code-review` | 阶段四：分级代码审查报告 |
-| | `ts-frontend-design` | 独立高保真视觉稿（真组件拼的 Vue SFC） |
-| | `ts-components` | 组件库查询与代码生成 |
+| | `ts-frontend-design` | 独立高保真视觉稿（Element Plus / Element Plus X 真组件拼的 Vue SFC） |
+| | `ts-components` | Element Plus / Element Plus X 组件 API 核实与代码生成 |
 | 测试 | `ui-test-runner` | 跑 Excel 用例库 → UI 自动化 → 通过/失败报告 |
 | 环境 | `project-map` | 仓库索引：路径、启动命令、端口 |
 | 工具 | `grill-me` | 反问到底，压力测试方案 |
@@ -42,7 +42,9 @@ scripts/install-universal.sh  清单扇出：渲染锚点块写入各工具全�
 
 ts 系列原先每个技能各带一份完全相同的 `references`（同一份内容复制 7 份），改一处要改七处。现在只存 `shared/` 一份，部署时注入。
 
-公共部分统一到 `shared/references/`，各技能目录里只剩独占文件：`ts-components` 的 `code-generation.md`、`ts-frontend-design` 的 5 个 `recipes/`。
+公共部分统一到 `shared/references/`，各技能目录里只剩独占文件：`ts-components` 的 `code-generation.md`、`ts-frontend-design` 的 6 个 `recipes/`。
+
+前端底座为 **Element Plus**（`el-*` 组件 + `--el-*` 主题变量），AI 场景使用 **Element Plus X**（`vue-element-plus-x`）。设计系统见 `shared/references/design-systems/element-plus/DESIGN.md`；列表页采用「单行工具行 + 表格内部滚动 + 分页常驻」的紧凑后台布局，屏型配方见 `skills/ts-frontend-design/references/recipes/`。
 
 `rules/coding-standard.md` 与 `rules/vue-standard.md` 曾出现两种版本（模块 hook `use{Module}` 与 `useTable` 的分叉），现已统一采用模块 hook 版。
 
