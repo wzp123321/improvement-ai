@@ -26,20 +26,21 @@
 - 绕行：临时用一份指向 Maven Central 的 settings（mirror id 与用户 settings 一致）补齐本地 `~/.m2` 缓存，之后原生命令直接可用；仓库内不要放 settings 覆盖。
 - `~/.npmrc` 默认 registry 指向内网 npm-public，同样 403。绕行：`pnpm install --registry=https://registry.npmjs.org/`；装完 lockfile 不含内网地址，后续 `pnpm build` / `pnpm test` 直接可用。
 
-## 三、并行开发时的构建冲突
+## 三、开发阶段不校验与打包阶段构建冲突
 
-- **后端**：多条泳道在同一 Maven 工程并行写代码时，`mvn test` 会互踩共享测试库与 `target/`。约定：泳道只跑 `mvn -q -DskipTests compile` 与 `test-compile`，**测试由编排者统一跑**；target 竞争报错等 20 秒重试一次。
-- **前端**：`pnpm build` 在已有 `dist/` 时可能被沙箱的 safe-delete 垫片卡住（`spawnSync genie-trash ETIMEDOUT`）。先 `rm -rf dist` 再构建即可。
+- **开发阶段禁止校验**：多条泳道并行写代码时，各实现泳道只写代码 + 静态自检，**不运行、也不后台提前启动 `mvn compile` / `test-compile` / `test` / typecheck / lint / build**。全量编译、类型检查、构建与测试留到开发完成后的打包 / 集成验证阶段，由编排者统一执行，不每路每波重复跑。规则见 `references/rules/verification-scheduling.md`。
+- **后端**：打包阶段同一 Maven 工程一次只跑一条全量命令（`mvn compile` / `test-compile` / `test` 会互抢 `target/` 与共享测试库）；确有并行需要就隔离工作区。target 竞争报错等 20 秒重试一次，不重复并发启动。
+- **前端**：打包阶段同一工程也不并发跑多条全量 typecheck / build。`pnpm build` 在已有 `dist/` 时可能被沙箱的 safe-delete 垫片卡住（`spawnSync genie-trash ETIMEDOUT`）。先 `rm -rf dist` 再构建即可。
 - 本机 5173 端口被其他进程占用，前端 dev 用别的端口（如 `vite --port 5199`）。
 - 测试库与开发库分离（库名、连接与凭据以本机项目配置为准，不写入仓库）。每个测试类用 Flyway clean+migrate 重建测试库。
 
 ## 四、验证命令速查
 
 ```bash
-# 后端全量测试（编排者统一执行）
+# 后端全量测试（开发阶段不跑；开发完成后打包 / 集成验证阶段由编排者执行）
 cd backend && mvn -B test        # 退出码 0 才算过
 
-# 前端
+# 前端打包验证（开发阶段不跑；打包阶段与后端并发启动，等结果时做文档同步等无关工作）
 cd frontend && rm -rf dist && pnpm build && pnpm test
 
 # 明文复验

@@ -115,16 +115,17 @@ when-to-use: "设计文档已确认且设计评审无 Critical 问题，需要�
 
 **禁止**：`any`、`console.log`、魔法数字、重复代码、清单外代码、无关修改。
 
-## Step 3：格式化 + 检查
+## Step 3：完成编码并交回（不做类型 / 构建校验）
 
-```bash
-npm run prettier-format
-npm run ts-check && npm run lint:html && npm run lint:css && npm run build
-```
+先读 `references/rules/verification-scheduling.md`。**开发过程中不要运行、也不要放到后台启动 typecheck / 编译 / lint / build / 测试**，不要每改一个文件或每完成一个模块就顺手跑一次。
+
+- 只做**静态自检**：对照 L1–L7 清单、组件 API 核实结果与编码红线逐项人工核对（如无 `any` / `console.log`、未越出文件清单、未覆盖组件样式）。
+- 全量校验留到**开发完成后的打包 / 集成验证阶段**：由编排者或指定验证者优先执行项目既有打包命令（如 `npm run build` / `mvn package`），报错到那时统一修。本路交回写「全量验证：待打包阶段统一执行」，**不要报已通过**。
+- 独立使用本 skill（无编排者）时也一样：编码完成后交回或进入打包步骤，不在编码循环里提前跑校验；用户当场明确要求运行某条校验 / 测试时，才按指定范围执行。
 
 ## Step 4：输出完成报告
 
-新增文件清单 + 用途 + 检查结果（ts-check/lint/build），未通过项说明原因。
+新增文件清单 + 用途 + 静态自检结果 + 全量验证状态（写「待打包阶段统一执行」；如用户明确要求已执行，则写实际命令与退出码）。
 
 ---
 
@@ -142,7 +143,7 @@ npm run ts-check && npm run lint:html && npm run lint:css && npm run build
 
 - [ ] 组件 API 通过 `ts-components` skill 确认
 - [ ] 无 `any` / `console.log` / `el-` 前缀组件
-- [ ] ts-check + lint:html + lint:css + build 全部通过
+- [ ] 开发过程中未运行、也未后台启动 typecheck / 编译 / lint / build / 测试；全量验证已交接到打包 / 集成验证阶段（未执行的不报通过）
 - [ ] 未修改无关文件
 
-**任一未满足 → 修复后重新全部检查。**
+**任一静态项未满足 → 修正后重新做该项静态核对；打包阶段的报错由验证负责人统一安排修复并重跑。**

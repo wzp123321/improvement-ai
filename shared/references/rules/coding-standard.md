@@ -146,6 +146,8 @@ npm run lint && npm run lint:css && npm run ts-check && npm run build
 ```
 
 > 上列为示例命令名，以项目 `package.json` 为准。**编码约定必须落到可执行的 lint 规则**（见 §十一）；只写在文档里不视为生效。
+>
+> 这些是**开发完成后打包 / 集成验证阶段**的全量门命令：开发过程中不运行、也不后台启动 typecheck / 编译 / lint / build / 测试，只做静态自检；打包阶段由指定验证者统一执行一次，报错再修。验证时机见 `references/rules/verification-scheduling.md`。
 
 ---
 

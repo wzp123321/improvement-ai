@@ -161,6 +161,8 @@ PRD → 概设（并行分派前端/后端两个子 agent 生成前端概设 + �
 
 ### 完成后检查
 
+> 验证时机见 `references/rules/verification-scheduling.md`：开发过程中不运行、也不后台启动 typecheck / 编译 / lint / build / 测试，只做静态自检；下列检查是**开发完成后打包 / 集成验证阶段**的硬门，由验证负责人优先通过项目既有打包命令统一执行、以退出码为准；未拿到退出码不算通过，报错此时再修。
+
 至少确认：
 
 - TypeScript 编译通过（`npm run ts-check`）

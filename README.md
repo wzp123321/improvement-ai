@@ -171,6 +171,16 @@ WorkBuddy 的块插在 MEMORY.md 顶部「协作要点」之后（第 15 行）�
 
 注意：`~/.claude/CLAUDE.md` 在亿赛通环境下是密文，故 Claude Code 走官方的 `~/.claude/rules/` 用户级目录，不动该文件。
 
+## 验证时机（编码期不校验，打包时统一校验）
+
+规则见 `shared/references/rules/verification-scheduling.md`。用户明确要求：**开发过程中不做类型检查，开发完成后打包时统一校验，报错到那时再修**。
+
+- **开发阶段一律不跑、也不放到后台提前跑** typecheck / 编译 / lint / build / 测试；不因改了文件、完成模块或进入下一波而顺手跑一次。实现子代理只写代码并做静态自检，评审只读 diff 和证据，波次推进不以运行校验为前提。
+- **开发完成后进入打包 / 集成验证阶段**：优先执行项目既有打包命令（打包脚本自带 typecheck / lint 就直接用其退出码），由验证负责人统一跑一次；报错此时再修，改完重跑，直到最终快照退出码为 0。
+- 打包阶段前后端互不依赖可并发；同一工程不要并发跑会抢 `target/` / `dist/` 的命令。同一代码快照 + 同一命令已通过的不重复跑；**退出码 0 才算通过，硬门不降级。**
+
+已同步到 `sdd-orchestrator`（验证时机、真实构建门、轻量接力、效率红线）、`ts-implement`（Step 3 与编码门禁）、`ts-code-review`（只做静态审查）、`design-standard` 及 `coding-standard` / `hard-gate`。
+
 ## 部署
 
 ```bash

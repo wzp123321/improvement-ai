@@ -431,7 +431,7 @@ Phase 6  测试
 
 说明如何验证设计正确。
 
-**执行说明**：测试方案由**人工执行**；自动化覆盖由 `npm run ts-check && npm run lint:html && npm run lint:css && npm run build` 承担，在 implement 阶段完成后运行。
+**执行说明**：测试方案由**人工执行**；自动化覆盖由 `npm run ts-check && npm run lint:html && npm run lint:css && npm run build` 承担，在开发完成后的打包 / 集成验证阶段运行，开发编码过程中不提前跑（见 `references/rules/verification-scheduling.md`）。
 
 ---
 
