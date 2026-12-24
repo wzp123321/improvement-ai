@@ -26,6 +26,8 @@
 | 测试 | `ui-test-runner` | 跑 Excel 用例库 → UI 自动化 → 通过/失败报告 |
 | 环境 | `project-map` | 仓库索引：路径、启动命令、端口 |
 | 工具 | `grill-me` | 反问到底，压力测试方案 |
+| 工具 | `reframe` | 从原始描述和文件出发，用专业词汇重新框定问题，找到更准确的需求表达 |
+| 工具 | `sharpen` | 把任务做深而不是做大，补足方法、原型验证与外部验收标准 |
 | 工具 | `improvement-ai` + `install-universal.sh` | 跨工具全局开发易错清单：一处收录，扇出到 Claude Code / Cursor / Trae / WorkBuddy / AGENTS.md |
 
 ## 结构
